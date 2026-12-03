@@ -3,7 +3,11 @@
 
 public protocol AuthRepository: Sendable {
     func signIn(email: String, password: String) async throws
-    func register(email: String, password: String) async throws
+    func register(email: String, password: String, displayName: String) async throws
+    /// `true` si hay una sesión guardada que se puede seguir usando.
+    func restoreSession() async -> Bool
+    /// Avisa cuando la sesión caduca sin que lo pida el usuario.
+    func sessionExpirations() async -> AsyncStream<Void>
     func signOut() async throws
     func currentUser() async throws -> UserProfile
 }

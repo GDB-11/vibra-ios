@@ -4,7 +4,7 @@ App nativa de streaming de música (SwiftUI, Swift 6) para un curso de iOS. *Tod
 
 ## Estado actual
 
-Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass) con navegación completa y datos de ejemplo. Sin red y sin compras: "Me gusta", comprar y restaurar envían la intención, pero no cambian nada.
+Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass) con navegación completa. El registro, el inicio de sesión y la cuenta usan el backend; el resto usa datos de ejemplo y no hay compras: "Me gusta", comprar y restaurar envían la intención, pero no cambian nada.
 
 El reproductor es real (`PlaybackService`), con audio en segundo plano. Todavía no hay cola, así que saltar de canción no hace nada.
 
@@ -12,7 +12,7 @@ El reproductor es real (`PlaybackService`), con audio en segundo plano. Todavía
 
 ## Probar el audio (solo Debug)
 
-1. Entra en la app, toca **Audio (DEBUG)** y pega una URL firmada `https`. Usa una vigencia mayor que la duración de la pista.
+1. Inicia sesión, toca **Audio (DEBUG)** y pega una URL firmada `https`. Usa una vigencia mayor que la duración de la pista.
 2. Toca una canción. Todas suenan con ese archivo; en una vista previa tampoco se corta a los 30 s.
 
 Sin una URL, el reproductor queda vacío. La URL se olvida al cerrar la app. No la guardes en el repositorio, en notas ni en capturas, y revisa los registros de la consola antes de compartirlos.
@@ -44,7 +44,7 @@ Sin una URL, el reproductor queda vacío. La URL se olvida al cerrar la app. No 
 
 | Pantalla | Cómo llegar |
 |---|---|
-| Portada y acceso | Al abrir la app; "Comenzar" y después "Entrar" (no valida los campos) |
+| Portada y acceso | Al abrir la app; "Comenzar" y después "Entrar" o "Crear cuenta" (necesita el backend). Con una sesión guardada se entra directamente |
 | Inicio, Buscar, Biblioteca, Cuenta | Barra de pestañas |
 | Artista | Inicio → tarjeta "Destacado" |
 | Álbum | Inicio o Artista → portada |
@@ -56,13 +56,13 @@ Sin una URL, el reproductor queda vacío. La URL se olvida al cerrar la app. No 
 
 ## Integrar el backend
 
-1. Sincroniza el contrato y genera el cliente en `Networking`.
-2. Implementa allí los protocolos de `Packages/Domain/Sources/Domain/Repositories`.
+1. Sincroniza el contrato; el cliente se genera en `Networking` al compilar.
+2. Implementa allí los protocolos pendientes de `Packages/Domain/Sources/Domain/Repositories`.
 3. Sustituye los `Sample*` en `Vibra/AppEnvironment.swift`. El reproductor ya es el de `Playback`; la fuente de audio se sustituye según [PENDIENTE-fuente-de-audio.md](PENDIENTE-fuente-de-audio.md).
 4. Revisa `MainShell.open(_:)`: el `403` de `streamAccess` debe abrir la hoja de bloqueo con su `previewUrl`.
 5. Revisa los comentarios "Falta mostrar el error" en los ViewModels.
 
-`isLocked` representa la respuesta del backend; la app no calcula derechos. Los modelos de `Domain` se definieron a partir de `vibra-docs`, porque el contrato todavía no tiene endpoints; ajústalos cuando existan.
+`isLocked` representa la respuesta del backend; la app no calcula derechos. Los modelos de `Domain` se definieron a partir de `vibra-docs`, antes de que el contrato tuviera endpoints; ajústalos al integrar cada uno.
 
 ## Widget y Live Activity
 
@@ -72,7 +72,13 @@ Sin una URL, el reproductor queda vacío. La URL se olvida al cerrar la app. No 
 - Sus controles son solo visuales (harían falta App Intents). Los controles multimedia del sistema (reproducir, pausar y mover la posición) los da `PlaybackService`.
 - Todavía no hay App Group; se necesitará cuando el widget muestre datos reales.
 
+## Backend local
+
+Las compilaciones Debug usan `http://localhost:5080`: ejecuta `vibra-backend` en el mismo Mac (ver su README). La dirección es el ajuste de compilación `VIBRA_API_BASE_URL`; en Release es un marcador (`https://api.vibra.invalid`) hasta que haya un despliegue.
+
 ## Compilar y ejecutar
+
+La primera vez, Xcode pide confiar en el complemento `OpenAPIGenerator`. En la línea de comandos, añade `-skipPackagePluginValidation`.
 
 ```bash
 xcrun simctl list devices available
@@ -95,6 +101,13 @@ xcodebuild -scheme Features -destination 'platform=iOS Simulator,name=<simulador
 ```bash
 cd Packages/Playback
 xcodebuild -scheme Playback -destination 'platform=iOS Simulator,name=<simulador>' test
+```
+
+`NetworkingTests` cubre la renovación de tokens, el middleware y las fechas, sin red ni llavero:
+
+```bash
+cd Packages/Networking
+xcodebuild -scheme Networking -destination 'platform=iOS Simulator,name=<simulador>' -skipPackagePluginValidation test
 ```
 
 ## Contrato de la API

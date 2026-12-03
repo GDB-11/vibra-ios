@@ -414,6 +414,7 @@
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				VIBRA_API_BASE_URL = "http://localhost:5080";
 			};
 			name = Debug;
 		};
@@ -448,6 +449,7 @@
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				VIBRA_API_BASE_URL = "https://api.vibra.invalid";
 			};
 			name = Release;
 		};

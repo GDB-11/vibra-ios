@@ -9,7 +9,8 @@ struct RootView: View {
     @State private var router = AppRouter()
 
     var body: some View {
-        Group {
+        // ZStack y no Group: así `.task` no se reinicia al cambiar de fase.
+        ZStack {
             switch router.phase {
             case .splash:
                 SplashView { router.phase = .auth }
@@ -31,11 +32,25 @@ struct RootView: View {
         }
         #endif
         .preferredColorScheme(.dark)
+        .task { await followSession() }
         // También se ejecuta al arrancar, así que cierra una Live Activity que hubiera quedado abierta.
         .task(id: LiveActivityRefreshKey(environment.playback.nowPlaying)) {
             await LiveActivityController.sync(with: environment.playback.nowPlaying)
         }
         .onOpenURL { handle($0) }
+    }
+
+    /// Recupera la sesión guardada y vuelve al acceso si caduca.
+    private func followSession() async {
+        // Se suscribe antes de restaurar para no perder ningún aviso.
+        let expirations = await environment.auth.sessionExpirations()
+        if await environment.auth.restoreSession(), router.phase != .main {
+            router.enterApp()
+        }
+        for await _ in expirations {
+            environment.playback.stop()
+            router.signOut()
+        }
     }
 
     private func handle(_ url: URL) {

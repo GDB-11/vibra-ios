@@ -39,6 +39,11 @@ public struct AuthView: View {
                 selection: $viewModel.mode
             )
 
+            if viewModel.mode == .register {
+                AeroTextField(String(localized: "Nombre"), text: $viewModel.displayName)
+                    .textContentType(.name)
+            }
+
             AeroTextField(String(localized: "Correo electrónico"), text: $viewModel.email)
                 .textContentType(.emailAddress)
                 .keyboardType(.emailAddress)
