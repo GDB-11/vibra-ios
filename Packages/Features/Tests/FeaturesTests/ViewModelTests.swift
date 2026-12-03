@@ -11,13 +11,39 @@ import SubscriptionFeature
 
 @MainActor
 struct ViewModelTests {
-    @Test func accesoEntraSinValidarLosCampos() async {
+    @Test func accesoEntraConLosCamposCompletos() async {
         let viewModel = AuthViewModel(repository: SampleAuthRepository())
+        viewModel.email = "ana@example.com"
+        viewModel.password = "Secreta-1"
 
         let didEnter = await viewModel.submit()
 
         #expect(didEnter)
         #expect(viewModel.errorMessage == nil)
+        #expect(viewModel.password.isEmpty)
+    }
+
+    @Test(arguments: [AuthViewModel.Mode.login, .register])
+    func accesoNoEntraConCamposVacios(mode: AuthViewModel.Mode) async {
+        let viewModel = AuthViewModel(repository: SampleAuthRepository())
+        viewModel.mode = mode
+
+        let didEnter = await viewModel.submit()
+
+        #expect(!didEnter)
+        #expect(viewModel.errorMessage != nil)
+    }
+
+    @Test func accesoMuestraLosMensajesDelServidor() async {
+        let viewModel = AuthViewModel(repository: FailingAuthRepository(error: .invalidInput(["Uno.", "Dos."])))
+        viewModel.email = "ana@example.com"
+        viewModel.password = "x"
+
+        let didEnter = await viewModel.submit()
+
+        #expect(!didEnter)
+        #expect(viewModel.errorMessage == "Uno.\nDos.")
+        #expect(viewModel.password == "x")
     }
 
     @Test func inicioCargaElCatalogoDeEjemplo() async {
@@ -113,4 +139,15 @@ struct ViewModelTests {
 
         #expect(viewModel.state.value?.user.initials == "JS")
     }
+}
+
+private struct FailingAuthRepository: AuthRepository {
+    let error: AuthError
+
+    func signIn(email: String, password: String) async throws { throw error }
+    func register(email: String, password: String, displayName: String) async throws { throw error }
+    func restoreSession() async -> Bool { false }
+    func sessionExpirations() async -> AsyncStream<Void> { AsyncStream { $0.finish() } }
+    func signOut() async throws {}
+    func currentUser() async throws -> UserProfile { throw error }
 }

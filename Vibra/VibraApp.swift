@@ -4,7 +4,7 @@ import SwiftUI
 /// composición, inyección de dependencias y navegación.
 @main
 struct VibraApp: App {
-    private let environment = AppEnvironment.sample()
+    private let environment = AppEnvironment.live()
 
     var body: some Scene {
         WindowGroup {

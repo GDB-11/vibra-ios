@@ -12,7 +12,9 @@ public struct SampleAuthRepository: AuthRepository {
     public init() {}
 
     public func signIn(email: String, password: String) async throws {}
-    public func register(email: String, password: String) async throws {}
+    public func register(email: String, password: String, displayName: String) async throws {}
+    public func restoreSession() async -> Bool { false }
+    public func sessionExpirations() async -> AsyncStream<Void> { AsyncStream { $0.finish() } }
     public func signOut() async throws {}
     public func currentUser() async throws -> UserProfile { SampleData.user }
 }

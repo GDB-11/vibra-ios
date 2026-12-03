@@ -10,17 +10,32 @@ let package = Package(
         .library(name: "Networking", targets: ["Networking"])
     ],
     dependencies: [
-        .package(path: "../Domain")
+        .package(path: "../Domain"),
+        .package(url: "https://github.com/apple/swift-openapi-generator", from: "1.10.0"),
+        .package(url: "https://github.com/apple/swift-openapi-runtime", from: "1.8.0"),
+        .package(url: "https://github.com/apple/swift-openapi-urlsession", from: "1.1.0")
     ],
     targets: [
         .target(
             name: "Networking",
             dependencies: [
-                .product(name: "Domain", package: "Domain")
+                .product(name: "Domain", package: "Domain"),
+                .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
+                .product(name: "OpenAPIURLSession", package: "swift-openapi-urlsession")
             ],
-            // El contrato se sincroniza con scripts/sync-contract.sh. Quita esta exclusión
-            // al añadir swift-openapi-generator, que necesita ver el archivo.
-            exclude: ["openapi.json"]
+            // El cliente se genera al compilar a partir de openapi.json, que se sincroniza
+            // con scripts/sync-contract.sh.
+            plugins: [
+                .plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator")
+            ]
+        ),
+        .testTarget(
+            name: "NetworkingTests",
+            dependencies: [
+                "Networking",
+                .product(name: "Domain", package: "Domain"),
+                .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime")
+            ]
         )
     ],
     swiftLanguageModes: [.v6]
