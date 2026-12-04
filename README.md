@@ -72,9 +72,9 @@ Sin una URL, el reproductor queda vacío. La URL se olvida al cerrar la app. No 
 - Sus controles son solo visuales (harían falta App Intents). Los controles multimedia del sistema (reproducir, pausar y mover la posición) los da `PlaybackService`.
 - Todavía no hay App Group; se necesitará cuando el widget muestre datos reales.
 
-## Backend local
+## Backend
 
-Las compilaciones Debug usan `http://localhost:5080`: ejecuta `vibra-backend` en el mismo Mac (ver su README). La dirección es el ajuste de compilación `VIBRA_API_BASE_URL`; en Release es un marcador (`https://api.vibra.invalid`) hasta que haya un despliegue.
+Las compilaciones Debug y Release usan el backend desplegado en `https://vibra-api.rxlink.xyz` (ajuste de compilación `VIBRA_API_BASE_URL`). Para usar uno local, cambia el valor de Debug a `http://localhost:5080` y ejecuta `vibra-backend` en el mismo Mac (ver su README).
 
 ## Compilar y ejecutar
 
