@@ -45,10 +45,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		7EB1A00000000000000099D4 /* Vibra.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Vibra.storekit; sourceTree = "<group>"; };
 		24DAB50330B65D8800A9365D /* Vibra.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Vibra.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		7EB2B00000000000000000D1 /* VibraWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VibraWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7EB1A00000000000000099D4 /* Vibra.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Vibra.storekit; sourceTree = "<group>"; };
 		7EB1A00000000000000099D5 /* Vibra-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "Vibra-Info.plist"; path = "Config/Vibra-Info.plist"; sourceTree = "<group>"; };
+		7EB2B00000000000000000D1 /* VibraWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VibraWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7EB2B00000000000000000D2 /* VibraWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "VibraWidgets-Info.plist"; path = "Config/VibraWidgets-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -410,8 +410,8 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VIBRA_API_BASE_URL = "https://vibra-api.rxlink.xyz";
@@ -445,8 +445,8 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VIBRA_API_BASE_URL = "https://vibra-api.rxlink.xyz";
@@ -474,8 +474,8 @@
 				SKIP_INSTALL = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -502,8 +502,8 @@
 				SKIP_INSTALL = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
