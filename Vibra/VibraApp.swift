@@ -1,3 +1,6 @@
+#if DEBUG
+import Store
+#endif
 import SwiftUI
 
 /// Punto de entrada de la app. El objetivo se mantiene delgado:
@@ -9,6 +12,9 @@ struct VibraApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(environment: environment)
+#if DEBUG
+                .task { await StoreProductCheck.run() }
+#endif
         }
     }
 }

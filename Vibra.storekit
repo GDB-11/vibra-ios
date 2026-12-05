@@ -1,16 +1,212 @@
 {
   "identifier" : "7E1B5A2C",
-  "nonRenewingSubscriptions" : [
-
-  ],
+  "nonRenewingSubscriptions" : [],
   "products" : [
-
+    {
+      "displayPrice" : "24.90",
+      "familyShareable" : false,
+      "internalID" : "5A1CA100",
+      "localizations" : [
+        {
+          "description" : "Álbum completo de The Strokes.",
+          "displayName" : "The New Abnormal",
+          "locale" : "es_MX"
+        }
+      ],
+      "productID" : "vibra.album.the_new_abnormal",
+      "referenceName" : "Álbum: The New Abnormal",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "3.40",
+      "familyShareable" : false,
+      "internalID" : "5A1CB001",
+      "localizations" : [
+        {
+          "description" : "Pista de The New Abnormal, de The Strokes.",
+          "displayName" : "The Adults Are Talking",
+          "locale" : "es_MX"
+        }
+      ],
+      "productID" : "vibra.track.the_new_abnormal.01",
+      "referenceName" : "Pista 01: The Adults Are Talking",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "3.40",
+      "familyShareable" : false,
+      "internalID" : "5A1CB002",
+      "localizations" : [
+        {
+          "description" : "Pista de The New Abnormal, de The Strokes.",
+          "displayName" : "Selfless",
+          "locale" : "es_MX"
+        }
+      ],
+      "productID" : "vibra.track.the_new_abnormal.02",
+      "referenceName" : "Pista 02: Selfless",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "3.40",
+      "familyShareable" : false,
+      "internalID" : "5A1CB003",
+      "localizations" : [
+        {
+          "description" : "Pista de The New Abnormal, de The Strokes.",
+          "displayName" : "Brooklyn Bridge to Chorus",
+          "locale" : "es_MX"
+        }
+      ],
+      "productID" : "vibra.track.the_new_abnormal.03",
+      "referenceName" : "Pista 03: Brooklyn Bridge to Chorus",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "3.40",
+      "familyShareable" : false,
+      "internalID" : "5A1CB004",
+      "localizations" : [
+        {
+          "description" : "Pista de The New Abnormal, de The Strokes.",
+          "displayName" : "Bad Decisions",
+          "locale" : "es_MX"
+        }
+      ],
+      "productID" : "vibra.track.the_new_abnormal.04",
+      "referenceName" : "Pista 04: Bad Decisions",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "3.40",
+      "familyShareable" : false,
+      "internalID" : "5A1CB005",
+      "localizations" : [
+        {
+          "description" : "Pista de The New Abnormal, de The Strokes.",
+          "displayName" : "Eternal Summer",
+          "locale" : "es_MX"
+        }
+      ],
+      "productID" : "vibra.track.the_new_abnormal.05",
+      "referenceName" : "Pista 05: Eternal Summer",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "3.40",
+      "familyShareable" : false,
+      "internalID" : "5A1CB006",
+      "localizations" : [
+        {
+          "description" : "Pista de The New Abnormal, de The Strokes.",
+          "displayName" : "At The Door",
+          "locale" : "es_MX"
+        }
+      ],
+      "productID" : "vibra.track.the_new_abnormal.06",
+      "referenceName" : "Pista 06: At The Door",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "3.40",
+      "familyShareable" : false,
+      "internalID" : "5A1CB007",
+      "localizations" : [
+        {
+          "description" : "Pista de The New Abnormal, de The Strokes.",
+          "displayName" : "Why Are Sundays So Depressing",
+          "locale" : "es_MX"
+        }
+      ],
+      "productID" : "vibra.track.the_new_abnormal.07",
+      "referenceName" : "Pista 07: Why Are Sundays So Depressing",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "3.40",
+      "familyShareable" : false,
+      "internalID" : "5A1CB008",
+      "localizations" : [
+        {
+          "description" : "Pista de The New Abnormal, de The Strokes.",
+          "displayName" : "Not The Same Anymore",
+          "locale" : "es_MX"
+        }
+      ],
+      "productID" : "vibra.track.the_new_abnormal.08",
+      "referenceName" : "Pista 08: Not The Same Anymore",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "3.40",
+      "familyShareable" : false,
+      "internalID" : "5A1CB009",
+      "localizations" : [
+        {
+          "description" : "Pista de The New Abnormal, de The Strokes.",
+          "displayName" : "Ode To The Mets",
+          "locale" : "es_MX"
+        }
+      ],
+      "productID" : "vibra.track.the_new_abnormal.09",
+      "referenceName" : "Pista 09: Ode To The Mets",
+      "type" : "NonConsumable"
+    }
   ],
   "settings" : {
-
+    "_locale" : "es_MX",
+    "_storefront" : "PER"
   },
   "subscriptionGroups" : [
-
+    {
+      "id" : "5A1C9E00",
+      "localizations" : [],
+      "name" : "Vibra Premium",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "16.90",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "5A1CC001",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Todo el catálogo, mes a mes.",
+              "displayName" : "Vibra mensual",
+              "locale" : "es_MX"
+            }
+          ],
+          "productID" : "vibra.plan.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Plan mensual",
+          "subscriptionGroupID" : "5A1C9E00",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "149.90",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "5A1CC002",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Todo el catálogo durante un año.",
+              "displayName" : "Vibra anual",
+              "locale" : "es_MX"
+            }
+          ],
+          "productID" : "vibra.plan.annual",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Plan anual",
+          "subscriptionGroupID" : "5A1C9E00",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
   ],
   "version" : {
     "major" : 4,
