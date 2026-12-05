@@ -1,5 +1,6 @@
 import AuthFeature
 import Domain
+import Store
 import SwiftUI
 import WidgetShared
 
@@ -7,6 +8,7 @@ import WidgetShared
 struct RootView: View {
     let environment: AppEnvironment
     @State private var router = AppRouter()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         // ZStack y no Group: así `.task` no se reinicia al cambiar de fase.
@@ -24,6 +26,12 @@ struct RootView: View {
         }
         .preferredColorScheme(.dark)
         .task { await followSession() }
+        // Las compras pendientes solo se envían con la sesión iniciada.
+        .task(id: router.phase == .main) { await updatePurchaseSession() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await environment.purchases?.appBecameActive() }
+        }
         // También se ejecuta al arrancar, así que cierra una Live Activity que hubiera quedado abierta.
         .task(id: LiveActivityRefreshKey(environment.playback.nowPlaying)) {
             await LiveActivityController.sync(with: environment.playback.nowPlaying)
@@ -41,6 +49,14 @@ struct RootView: View {
         for await _ in expirations {
             environment.playback.stop()
             router.signOut()
+        }
+    }
+
+    private func updatePurchaseSession() async {
+        if router.phase == .main {
+            await environment.purchases?.sessionStarted()
+        } else {
+            await environment.purchases?.sessionEnded()
         }
     }
 

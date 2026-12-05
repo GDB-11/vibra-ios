@@ -4,7 +4,7 @@ App nativa de streaming de música (SwiftUI, Swift 6) para un curso de iOS. *Tod
 
 ## Estado actual
 
-Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, la lista de pistas de Inicio y la reproducción usan el backend. Buscar, Biblioteca, los planes y las compras siguen con datos de ejemplo: "Me gusta", comprar y restaurar envían la intención, pero no cambian nada. Las canciones de ejemplo no existen en el backend, así que al tocarlas se muestra un error de reproducción.
+Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, la lista de pistas de Inicio y la reproducción usan el backend. Buscar, Biblioteca, los planes y las pantallas de compra siguen con datos de ejemplo: "Me gusta", comprar y restaurar envían la intención, pero no cambian nada. El servicio de StoreKit ya registra transacciones en el backend ([detalle](#servicio-de-storekit)), pero las pantallas no lo usan todavía (VIBR2-1130). Las canciones de ejemplo no existen en el backend, así que al tocarlas se muestra un error de reproducción.
 
 El reproductor (`PlaybackService`) tiene audio en segundo plano. Todavía no hay cola, así que saltar de canción no hace nada. Si el audio falla a mitad de una pista, se avisa y al pulsar reproducir se pide otra URL y se empieza desde el principio.
 
@@ -72,6 +72,24 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 
 **Renovación acelerada para la demostración:** ya está guardada en `Vibra.storekit`. Para revisarla o volver a activarla, selecciona el archivo en Xcode y, en **Configuration Settings > Purchase Options > Subscription Renewal Rate**, elige **Any Renewal Every 30 Seconds**.
 
+## Servicio de StoreKit
+
+`PurchaseService` (`Packages/Store`) carga productos, compra, escucha `Transaction.updates` desde el arranque, restaura y registra cada transacción verificada con `POST /v1/storekit/transactions`. Los derechos y los rechazos se publican en `events()`.
+
+| Respuesta del backend | Qué hace la app |
+|---|---|
+| 200 | Finaliza la transacción |
+| 409 `duplicate-purchase` | Finaliza y vuelve a leer los derechos |
+| 403 `demo-mode-disabled`, 5xx, 429 o sin red | No finaliza; reintenta (de 5 s a 5 min, y al volver a primer plano) |
+| 400, 404 `product-not-found`, 422 `idempotency-key-reused` | No finaliza; avisa y registra. Reintenta al abrir la app de nuevo y al restaurar, con la misma clave |
+
+- **Clave de idempotencia:** aleatoria, una por cuenta y transacción, guardada en `Application Support` antes de enviar. Cambia si cambia cualquier dato de la transacción.
+- **Cuentas:** la compra lleva el código de la cuenta (`appAccountToken`) y solo se envía con esa sesión. Las creadas desde Xcode no lo llevan y van a la cuenta activa.
+- **Cancelación:** si la renovación automática está desactivada, el periodo sigue en curso y el backend tiene la suscripción activa sin cancelar, se llama a `DELETE /v1/subscriptions/current`.
+- **Reembolsos:** no se manejan. Una transacción revocada se finaliza sin enviarla.
+
+**Prueba manual** (todavía sin pantallas de compra): requiere `Billing:DemoMode=true` en el backend y una cuenta de prueba, porque escribe datos reales. Ejecuta desde Xcode, inicia sesión y abre **Debug > StoreKit > Manage Transactions**: crea una compra, crea una suscripción y desactiva su renovación. En la consola, filtra por la categoría `StoreKit`.
+
 ## Widget y Live Activity
 
 - **Widget:** ejecuta la app y, en la pantalla de inicio del simulador, añade el widget mediano de Vibra. Muestra datos fijos.
@@ -113,14 +131,14 @@ cd Packages/Playback
 xcodebuild -scheme Playback -destination 'platform=iOS Simulator,name=<simulador>' test
 ```
 
-`NetworkingTests` cubre la renovación de tokens, el middleware, la lista de pistas, la reproducción y las fechas, sin red ni llavero:
+`NetworkingTests` cubre la renovación de tokens, el middleware, la lista de pistas, la reproducción, las transacciones de StoreKit y las fechas, sin red ni llavero:
 
 ```bash
 cd Packages/Networking
 xcodebuild -scheme Networking -destination 'platform=iOS Simulator,name=<simulador>' -skipPackagePluginValidation test
 ```
 
-`StoreTests` revisa los identificadores, tipos y precios de `Vibra.storekit`:
+`StoreTests` cubre el servicio de compras con dobles y revisa `Vibra.storekit`. `StoreKitSessionTests` usa además la tienda local con `SKTestSession`; si el entorno no lo admite, exclúyela con `-skip-testing:StoreTests/StoreKitSessionTests`:
 
 ```bash
 cd Packages/Store
@@ -133,8 +151,8 @@ xcodebuild -scheme Store -destination 'platform=iOS Simulator,name=<simulador>' 
 ./scripts/sync-contract.sh   # requiere vibra-contracts junto a este repositorio
 ```
 
-La copia actual corresponde a la entrada v0.8.0 del `CHANGELOG.md` de `vibra-contracts`. Antes de sincronizar, revisa ese registro: una respuesta nueva obliga a actualizar los `switch` sobre el cliente generado.
+La copia actual corresponde a la entrada v0.8.1 del `CHANGELOG.md` de `vibra-contracts`. Antes de sincronizar, revisa ese registro: una respuesta nueva obliga a actualizar los `switch` sobre el cliente generado.
 
-De sus operaciones, la app usa `register`, `login`, `refreshSession`, `getCurrentUser`, `listTracks` y `getTrackStream` (con el `403` y su `previewUrl`). Artistas, álbumes, planes, derechos, transacciones de StoreKit y cancelación de la suscripción están en el contrato, pero todavía no se han integrado.
+De sus operaciones, la app usa `register`, `login`, `refreshSession`, `getCurrentUser`, `listTracks`, `getTrackStream` (con el `403` y su `previewUrl`), `registerStoreKitTransaction`, `getEntitlements` y `cancelSubscription`. Artistas, álbumes y planes están en el contrato, pero todavía no se han integrado.
 
 `register`, `login` y `refreshSession` pueden responder `429` al superar el límite de solicitudes: la app pide esperar y conserva la sesión.

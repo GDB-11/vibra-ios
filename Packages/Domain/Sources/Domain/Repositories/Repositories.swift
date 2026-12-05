@@ -1,3 +1,5 @@
+import Foundation
+
 // Contratos que las funcionalidades consumen. Las implementaciones reales irán en Networking
 // (sobre el cliente generado) y las de ejemplo están en `Samples`.
 
@@ -42,6 +44,19 @@ public protocol LibraryRepository: Sendable {
 
 public protocol StreamingRepository: Sendable {
     func streamAccess(trackID: String) async throws -> StreamAccess
+}
+
+/// Registro en el backend de lo que se compra con StoreKit (decisión 010).
+/// Los fallos llegan como `StoreTransactionError`.
+public protocol StoreTransactionRepository: Sendable {
+    /// Código público de la cuenta con sesión iniciada (UUID).
+    func accountID() async throws -> String
+    /// La clave identifica la transacción para esta cuenta: se repite en los reintentos
+    /// y nunca se usa con otros datos.
+    func register(_ transaction: StoreTransactionRegistration, idempotencyKey: UUID) async throws -> Entitlements
+    func entitlements() async throws -> Entitlements
+    /// Comunica que la suscripción no se renovará; el acceso dura hasta el fin del periodo.
+    func cancelSubscription() async throws -> Entitlements
 }
 
 public protocol BillingRepository: Sendable {

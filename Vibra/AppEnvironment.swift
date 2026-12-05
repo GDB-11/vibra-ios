@@ -2,6 +2,7 @@ import Domain
 import Foundation
 import Networking
 import Playback
+import Store
 
 /// Composición de dependencias de la app.
 ///
@@ -16,16 +17,22 @@ struct AppEnvironment {
     let streaming: any StreamingRepository
     let billing: any BillingRepository
     let playback: any PlaybackControlling
+    /// Compras con StoreKit. `nil` en las vistas previas.
+    let purchases: PurchaseService?
 
-    /// La app: cuentas, lista de pistas y reproducción contra el backend; el resto todavía
-    /// usa datos de ejemplo.
+    /// La app: cuentas, lista de pistas, reproducción y registro de compras contra el backend;
+    /// el resto todavía usa datos de ejemplo.
     static func live() -> AppEnvironment {
         // Una sola conexión, para que todos compartan la renovación de la sesión.
         let connection = APIConnection(baseURL: apiBaseURL())
+        let purchases = PurchaseService(repository: RemoteStoreTransactionRepository(connection: connection))
+        // Escucha `Transaction.updates` desde el arranque (VIBR2-1126).
+        Task { await purchases.start() }
         return make(
             auth: RemoteAuthRepository(connection: connection),
             tracks: RemoteCatalogRepository(connection: connection),
-            streaming: RemoteStreamingRepository(connection: connection)
+            streaming: RemoteStreamingRepository(connection: connection),
+            purchases: purchases
         )
     }
 
@@ -49,7 +56,8 @@ struct AppEnvironment {
     private static func make(
         auth: any AuthRepository,
         tracks: any TrackListRepository,
-        streaming: any StreamingRepository
+        streaming: any StreamingRepository,
+        purchases: PurchaseService? = nil
     ) -> AppEnvironment {
         AppEnvironment(
             auth: auth,
@@ -59,7 +67,8 @@ struct AppEnvironment {
             library: SampleLibraryRepository(),
             streaming: streaming,
             billing: SampleBillingRepository(),
-            playback: PlaybackService(streaming: streaming)
+            playback: PlaybackService(streaming: streaming),
+            purchases: purchases
         )
     }
 }
