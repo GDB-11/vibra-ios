@@ -80,6 +80,8 @@ xcodebuild -scheme Vibra -destination 'platform=iOS Simulator,name=<simulador>' 
 
 En Xcode, abre `Vibra.xcodeproj`, elige un simulador y pulsa ⌘R.
 
+Para usar el simulador desde Linux, en el navegador, ver [Probar Vibra en el simulador de Run.cloud](docs/run-cloud.md).
+
 ## Pruebas
 
 `FeaturesTests` cubre los ViewModels con los datos de ejemplo. Los paquetes son solo para iOS, así que `swift test` en macOS no sirve:
