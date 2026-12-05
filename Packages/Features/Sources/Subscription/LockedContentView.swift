@@ -35,17 +35,19 @@ public struct LockedContentView: View {
                     .foregroundStyle(.white)
                     .accessibilityAddTraits(.isHeader)
 
-                Text(String(localized: "\"\(viewModel.track.title)\" requiere una suscripción o la compra de la pista. Puedes escuchar una vista previa de 30 segundos."))
+                Text(viewModel.explanation)
                     .font(.footnote)
                     .foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)
                     .padding(.bottom, 12)
 
-                Button(action: onPlayPreview) {
-                    Label(String(localized: "Vista previa de 30 s"), systemImage: "play.fill")
-                        .frame(maxWidth: .infinity)
+                if viewModel.hasPreview {
+                    Button(action: onPlayPreview) {
+                        Label(String(localized: "Vista previa de 30 s"), systemImage: "play.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(AeroSecondaryButtonStyle())
                 }
-                .buttonStyle(AeroSecondaryButtonStyle())
 
                 Button(action: onSubscribe) {
                     Text(String(localized: "Suscribirse"))

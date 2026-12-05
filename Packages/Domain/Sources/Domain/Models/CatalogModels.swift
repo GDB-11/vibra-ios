@@ -86,6 +86,8 @@ public struct Track: Identifiable, Hashable, Sendable {
     /// Respuesta del backend sobre los derechos del usuario. La app nunca la calcula.
     public let isLocked: Bool
     public let artworkHue: Int
+    /// Portada publicada por el backend; sin ella se dibuja la provisional.
+    public let coverURL: URL?
 
     public init(
         id: String,
@@ -98,7 +100,8 @@ public struct Track: Identifiable, Hashable, Sendable {
         price: Money,
         storeProductID: String?,
         isLocked: Bool,
-        artworkHue: Int
+        artworkHue: Int,
+        coverURL: URL? = nil
     ) {
         self.id = id
         self.title = title
@@ -111,6 +114,7 @@ public struct Track: Identifiable, Hashable, Sendable {
         self.storeProductID = storeProductID
         self.isLocked = isLocked
         self.artworkHue = artworkHue
+        self.coverURL = coverURL
     }
 }
 

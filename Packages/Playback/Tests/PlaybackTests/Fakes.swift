@@ -49,14 +49,13 @@ final class FakeRemoteCommands: RemoteCommandHandling {
     func disable() { isEnabled = false }
 }
 
-struct FakeStreamingError: Error {}
-
 /// Responde al instante con el acceso configurado, o falla si no hay ninguno.
 struct FakeStreaming: StreamingRepository {
     let access: StreamAccess?
+    var error = ContentError.unexpected
 
     func streamAccess(trackID: String) async throws -> StreamAccess {
-        guard let access else { throw FakeStreamingError() }
+        guard let access else { throw error }
         return access
     }
 }

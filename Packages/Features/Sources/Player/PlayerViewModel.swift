@@ -1,4 +1,5 @@
 import Domain
+import Foundation
 import Observation
 
 @Observable
@@ -13,6 +14,26 @@ public final class PlayerViewModel {
     }
 
     public var nowPlaying: NowPlaying? { playback.nowPlaying }
+    public var issue: PlaybackIssue? { playback.issue }
+
+    public func dismissIssue() { playback.clearIssue() }
+
+    /// Texto del fallo, o `nil` si no hay ninguno que avisar.
+    public static func failureMessage(for issue: PlaybackIssue?) -> String? {
+        guard case .failed(_, let reason) = issue else { return nil }
+        return switch reason {
+        case .offline:
+            String(localized: "No se pudo reproducir: no hay conexión con el servidor.")
+        case .sessionExpired:
+            String(localized: "Tu sesión ha caducado. Vuelve a entrar.")
+        case .notFound:
+            String(localized: "El audio de esta canción no está disponible.")
+        case .tooManyRequests:
+            String(localized: "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.")
+        case .unexpected:
+            String(localized: "No se pudo reproducir la canción.")
+        }
+    }
 
     public func togglePlayPause() { playback.togglePlayPause() }
     public func skipToNext() { playback.skipToNext() }

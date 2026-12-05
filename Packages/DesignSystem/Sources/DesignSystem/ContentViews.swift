@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// Portada provisional a rayas mientras no haya imágenes reales.
@@ -48,10 +49,44 @@ public struct CoverArtPlaceholder: View {
     }
 }
 
+/// Portada remota. Mientras carga, si falla o si no hay URL, se ve la provisional.
+public struct CoverArtView: View {
+    private let url: URL?
+    private let hue: Int
+    private let cornerRadius: CGFloat
+    private let caption: String?
+
+    public init(url: URL?, hue: Int, cornerRadius: CGFloat = 14, caption: String? = nil) {
+        self.url = url
+        self.hue = hue
+        self.cornerRadius = cornerRadius
+        self.caption = caption
+    }
+
+    public var body: some View {
+        CoverArtPlaceholder(hue: hue, cornerRadius: cornerRadius, caption: caption)
+            .overlay {
+                if let url {
+                    AsyncImage(url: url) { image in
+                        image
+                            .resizable()
+                            .scaledToFill()
+                    } placeholder: {
+                        Color.clear
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                    .accessibilityHidden(true)
+                }
+            }
+    }
+}
+
 /// Fila de una canción: portada o número, textos, candado y duración.
 public struct TrackRow: View {
     public enum Leading {
         case artwork(hue: Int)
+        case cover(url: URL?, hue: Int)
         case number(Int)
     }
 
@@ -84,6 +119,9 @@ public struct TrackRow: View {
                 switch leading {
                 case .artwork(let hue):
                     CoverArtPlaceholder(hue: hue, cornerRadius: 9)
+                        .frame(width: 44, height: 44)
+                case .cover(let url, let hue):
+                    CoverArtView(url: url, hue: hue, cornerRadius: 9)
                         .frame(width: 44, height: 44)
                 case .number(let number):
                     Text(number.formatted())
@@ -165,17 +203,20 @@ public struct EmptyStateView: View {
 public struct AsyncContentView<Value, Content: View>: View {
     private let value: Value?
     private let hasFailed: Bool
+    private let errorMessage: String?
     private let retry: @MainActor () async -> Void
     private let content: (Value) -> Content
 
     public init(
         value: Value?,
         hasFailed: Bool,
+        errorMessage: String? = nil,
         retry: @escaping @MainActor () async -> Void,
         @ViewBuilder content: @escaping (Value) -> Content
     ) {
         self.value = value
         self.hasFailed = hasFailed
+        self.errorMessage = errorMessage
         self.retry = retry
         self.content = content
     }
@@ -185,7 +226,7 @@ public struct AsyncContentView<Value, Content: View>: View {
             content(value)
         } else if hasFailed {
             VStack(spacing: 14) {
-                Text(String(localized: "No se pudo cargar el contenido."))
+                Text(errorMessage ?? String(localized: "No se pudo cargar el contenido."))
                     .font(.subheadline)
                     .foregroundStyle(Theme.error)
                     .multilineTextAlignment(.center)

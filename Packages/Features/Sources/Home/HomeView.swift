@@ -3,91 +3,127 @@ import Domain
 import SwiftUI
 
 public struct HomeView: View {
+    private static let quickPickCount = 6
+
     @State private var viewModel: HomeViewModel
-    private let onSelectArtist: (Artist) -> Void
-    private let onSelectAlbum: (Album) -> Void
     private let onSelectTrack: (Track) -> Void
 
-    public init(
-        viewModel: HomeViewModel,
-        onSelectArtist: @escaping (Artist) -> Void,
-        onSelectAlbum: @escaping (Album) -> Void,
-        onSelectTrack: @escaping (Track) -> Void
-    ) {
+    public init(viewModel: HomeViewModel, onSelectTrack: @escaping (Track) -> Void) {
         _viewModel = State(initialValue: viewModel)
-        self.onSelectArtist = onSelectArtist
-        self.onSelectAlbum = onSelectAlbum
         self.onSelectTrack = onSelectTrack
     }
 
     public var body: some View {
-        AsyncContentView(value: viewModel.state.value, hasFailed: viewModel.state.hasFailed) {
+        AsyncContentView(
+            value: viewModel.state.value,
+            hasFailed: viewModel.state.hasFailed,
+            errorMessage: viewModel.loadErrorMessage
+        ) {
             await viewModel.load()
-        } content: { content in
+        } content: { tracks in
             ScrollView {
-                VStack(spacing: 22) {
-                    featuredCard(content.featuredArtist)
+                LazyVStack(spacing: 18) {
+                    Text(viewModel.greeting())
+                        .font(.title2.bold())
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityAddTraits(.isHeader)
 
-                    VStack(spacing: 10) {
-                        SectionTitle(String(localized: "Álbumes"))
-                        AlbumGrid(albums: content.albums, onSelect: onSelectAlbum)
+                    // La recarga falló, pero se conserva lo que ya se veía.
+                    if let message = viewModel.loadErrorMessage {
+                        errorText(message)
                     }
 
-                    if !content.recentlyPlayed.isEmpty {
-                        VStack(spacing: 6) {
-                            SectionTitle(String(localized: "Reproducido recientemente"))
-                            ForEach(content.recentlyPlayed) { track in
-                                TrackRow(
-                                    leading: .artwork(hue: track.artworkHue),
-                                    title: track.title,
-                                    subtitle: track.albumTitle,
-                                    isLocked: track.isLocked
-                                ) {
-                                    onSelectTrack(track)
-                                }
-                            }
-                        }
+                    if tracks.isEmpty {
+                        EmptyStateView(String(localized: "Todavía no hay canciones."))
+                    } else {
+                        quickPicks(Array(tracks.prefix(Self.quickPickCount)))
+                        SectionTitle(String(localized: "Todas las canciones"))
+                        trackList(tracks)
+                        nextPageFooter
                     }
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
             }
+            .refreshable { await viewModel.load() }
         }
         .background { AeroBackground() }
-        .task { await viewModel.load() }
+        .task { await viewModel.loadIfNeeded() }
     }
 
-    private func featuredCard(_ artist: Artist) -> some View {
-        Button {
-            onSelectArtist(artist)
-        } label: {
-            VStack(alignment: .leading, spacing: 5) {
-                Text(String(localized: "Destacado"))
-                    .font(.caption2.bold())
-                    .textCase(.uppercase)
-                    .kerning(1)
-                    .foregroundStyle(Theme.secondaryText)
-                Text(artist.name)
-                    .font(.title2.bold())
-                    .foregroundStyle(.white)
-                Text(String(localized: "\(artist.albumCount) álbumes · \(artist.genre), \(artist.origin)"))
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondaryText)
+    private func quickPicks(_ tracks: [Track]) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
+            ForEach(tracks) { track in
+                Button {
+                    onSelectTrack(track)
+                } label: {
+                    HStack(spacing: 8) {
+                        CoverArtView(url: track.coverURL, hue: track.artworkHue, cornerRadius: 8)
+                            .frame(width: 48, height: 48)
+                        Text(track.title)
+                            .font(.caption.bold())
+                            .foregroundStyle(.white)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(6)
+                    .contentShape(Rectangle())
+                    .aeroCard(.subtle, cornerRadius: 12)
+                }
+                .buttonStyle(.plain)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
-            .contentShape(Rectangle())
-            .aeroCard(cornerRadius: 20)
         }
-        .buttonStyle(.plain)
+    }
+
+    private func trackList(_ tracks: [Track]) -> some View {
+        LazyVStack(spacing: 1) {
+            ForEach(tracks) { track in
+                TrackRow(
+                    leading: .cover(url: track.coverURL, hue: track.artworkHue),
+                    title: track.title,
+                    subtitle: track.artistName,
+                    duration: track.durationSeconds.formattedAsTrackTime,
+                    isLocked: track.isLocked
+                ) {
+                    onSelectTrack(track)
+                }
+            }
+        }
+    }
+
+    /// Al llegar al final se pide la página siguiente; si falla, se ofrece reintentar.
+    @ViewBuilder
+    private var nextPageFooter: some View {
+        if let message = viewModel.nextPageErrorMessage {
+            VStack(spacing: 10) {
+                errorText(message)
+                Button(String(localized: "Reintentar")) {
+                    Task { await viewModel.loadNextPage() }
+                }
+                .buttonStyle(AeroSecondaryButtonStyle())
+            }
+        } else if let cursor = viewModel.nextCursor {
+            ProgressView()
+                .tint(.white)
+                .frame(maxWidth: .infinity)
+                .task(id: cursor) { await viewModel.loadNextPage() }
+        }
+    }
+
+    private func errorText(_ message: String) -> some View {
+        Text(message)
+            .font(.footnote)
+            .foregroundStyle(Theme.error)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
     }
 }
 
 #Preview {
     HomeView(
-        viewModel: HomeViewModel(catalog: SampleCatalogRepository(), library: SampleLibraryRepository()),
-        onSelectArtist: { _ in },
-        onSelectAlbum: { _ in },
+        viewModel: HomeViewModel(repository: SampleTrackListRepository()),
         onSelectTrack: { _ in }
     )
     .preferredColorScheme(.dark)

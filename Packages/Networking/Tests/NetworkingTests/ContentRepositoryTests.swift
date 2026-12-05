@@ -1,0 +1,186 @@
+import Domain
+import Foundation
+import HTTPTypes
+import OpenAPIRuntime
+import Synchronization
+import Testing
+
+@testable import Networking
+
+private final class SessionStore: TokenStore {
+    private let tokens = Mutex<SessionTokens?>(
+        SessionTokens(
+            accessToken: "access",
+            accessTokenExpiresAt: .now + 900,
+            refreshToken: "refresh",
+            refreshTokenExpiresAt: .now + 3600
+        )
+    )
+
+    func load() throws -> SessionTokens? { tokens.withLock { $0 } }
+    func save(_ newTokens: SessionTokens) throws { tokens.withLock { $0 = newTokens } }
+    func clear() throws { tokens.withLock { $0 = nil } }
+}
+
+private struct StubResponse: Sendable {
+    let status: Int
+    var body = "{}"
+}
+
+/// Responde cada operación con lo configurado y recuerda las rutas pedidas.
+private final class ContentTransport: ClientTransport {
+    private let responses: [String: StubResponse]
+    private let requestedPaths = Mutex<[String]>([])
+    private let isOffline: Bool
+
+    init(_ responses: [String: StubResponse] = [:], isOffline: Bool = false) {
+        self.responses = responses
+        self.isOffline = isOffline
+    }
+
+    var paths: [String] { requestedPaths.withLock { $0 } }
+
+    func send(
+        _ request: HTTPRequest,
+        body: HTTPBody?,
+        baseURL: URL,
+        operationID: String
+    ) async throws -> (HTTPResponse, HTTPBody?) {
+        requestedPaths.withLock { $0.append(request.path ?? "") }
+        if isOffline { throw URLError(.notConnectedToInternet) }
+        let stub = try #require(responses[operationID])
+        let contentType = stub.status < 300 ? "application/json" : "application/problem+json"
+        let response = HTTPResponse(status: .init(code: stub.status), headerFields: [.contentType: contentType])
+        return (response, HTTPBody(stub.body))
+    }
+}
+
+private func makeConnection(_ transport: ContentTransport, store: SessionStore = SessionStore()) throws -> APIConnection {
+    APIConnection(
+        baseURL: try #require(URL(string: "https://api.example.invalid")),
+        transport: transport,
+        store: store
+    )
+}
+
+private let trackID = "11111111-1111-4111-8111-111111111111"
+
+private let trackPage = """
+{
+  "items": [{
+    "id": "\(trackID)",
+    "title": "Pista",
+    "album": {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "title": "Álbum",
+      "cover": [
+        { "width": 800, "url": "https://images.example.invalid/800.jpg" },
+        { "width": 300, "url": "https://images.example.invalid/300.jpg" }
+      ]
+    },
+    "artists": [
+      { "id": "33333333-3333-4333-8333-333333333333", "name": "Uno" },
+      { "id": "44444444-4444-4444-8444-444444444444", "name": "Dos" }
+    ],
+    "discNumber": 1,
+    "trackNumber": 3,
+    "durationMs": 192600,
+    "priceCents": 340,
+    "currency": "PEN",
+    "storeProductId": null
+  }],
+  "nextCursor": "siguiente"
+}
+"""
+
+struct RemoteCatalogRepositoryTests {
+    @Test func traduceLaPaginaDePistas() async throws {
+        let transport = ContentTransport(["listTracks": StubResponse(status: 200, body: trackPage)])
+        let repository = RemoteCatalogRepository(connection: try makeConnection(transport))
+
+        let page = try await repository.tracks(cursor: "anterior")
+
+        let track = try #require(page.items.first)
+        #expect(track.id == trackID)
+        #expect(track.artistName == "Uno, Dos")
+        #expect(track.number == 3)
+        #expect(track.durationSeconds == 193)
+        #expect(track.price == Money(cents: 340, currencyCode: "PEN"))
+        #expect(!track.isLocked)
+        #expect(track.coverURL?.lastPathComponent == "300.jpg")
+        #expect(page.nextCursor == "siguiente")
+        let path = try #require(transport.paths.first)
+        #expect(path.contains("limit=20"))
+        #expect(path.contains("cursor=anterior"))
+    }
+
+    @Test func sinRedSeDistingue() async throws {
+        let repository = RemoteCatalogRepository(connection: try makeConnection(ContentTransport(isOffline: true)))
+
+        await #expect(throws: ContentError.offline) {
+            _ = try await repository.tracks(cursor: nil)
+        }
+    }
+}
+
+struct RemoteStreamingRepositoryTests {
+    private func makeRepository(_ stub: StubResponse) throws -> RemoteStreamingRepository {
+        RemoteStreamingRepository(connection: try makeConnection(ContentTransport(["getTrackStream": stub])))
+    }
+
+    @Test func un200ConcedeElAcceso() async throws {
+        let repository = try makeRepository(StubResponse(
+            status: 200,
+            body: #"{"url":"https://cdn.example.invalid/pista.flac","expiresAt":"2026-12-04T10:00:00Z"}"#
+        ))
+
+        let access = try await repository.streamAccess(trackID: trackID)
+
+        let expected = try #require(URL(string: "https://cdn.example.invalid/pista.flac"))
+        #expect(access == .granted(url: expected))
+    }
+
+    @Test func un403ConVistaPreviaQuedaBloqueado() async throws {
+        let repository = try makeRepository(StubResponse(
+            status: 403,
+            body: #"{"type":"urn:vibra:problem:playback-locked","previewUrl":"https://cdn.example.invalid/previa.m4a"}"#
+        ))
+
+        let access = try await repository.streamAccess(trackID: trackID)
+
+        #expect(access == .locked(previewURL: URL(string: "https://cdn.example.invalid/previa.m4a")))
+    }
+
+    @Test func un403SinVistaPreviaQuedaBloqueadoSinURL() async throws {
+        let repository = try makeRepository(StubResponse(
+            status: 403,
+            body: #"{"type":"urn:vibra:problem:playback-locked"}"#
+        ))
+
+        let access = try await repository.streamAccess(trackID: trackID)
+
+        #expect(access == .locked(previewURL: nil))
+    }
+
+    @Test func un404SeDistingue() async throws {
+        let repository = try makeRepository(StubResponse(status: 404))
+
+        await #expect(throws: ContentError.notFound) {
+            _ = try await repository.streamAccess(trackID: trackID)
+        }
+    }
+
+    @Test func unaRenovacionRechazadaTerminaLaSesion() async throws {
+        let store = SessionStore()
+        let transport = ContentTransport([
+            "getTrackStream": StubResponse(status: 401),
+            "refreshSession": StubResponse(status: 401)
+        ])
+        let repository = RemoteStreamingRepository(connection: try makeConnection(transport, store: store))
+
+        await #expect(throws: ContentError.sessionExpired) {
+            _ = try await repository.streamAccess(trackID: trackID)
+        }
+        #expect(try store.load() == nil)
+    }
+}

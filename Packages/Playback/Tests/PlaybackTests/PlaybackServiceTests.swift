@@ -68,22 +68,61 @@ struct PlaybackServiceTests {
 
     @Test func unaPistaBloqueadaNoSeReproduceCompleta() async throws {
         let service = makeService(FakeStreaming(access: .locked(previewURL: previewURL)))
+        let track = try #require(SampleData.tracks.first)
 
-        service.play(try #require(SampleData.tracks.first), isPreview: false)
+        service.play(track, isPreview: false)
         await service.loadTask?.value
 
         #expect(engine.loadedURLs.isEmpty)
         #expect(service.nowPlaying == nil)
+        #expect(service.issue == .locked(track: track, hasPreview: true))
+    }
+
+    @Test(arguments: [false, true])
+    func sinVistaPreviaSoloQuedaElBloqueo(isPreview: Bool) async throws {
+        let service = makeService(FakeStreaming(access: .locked(previewURL: nil)))
+        let track = try #require(SampleData.tracks.first)
+
+        service.play(track, isPreview: isPreview)
+        await service.loadTask?.value
+
+        #expect(engine.loadedURLs.isEmpty)
+        #expect(service.nowPlaying == nil)
+        #expect(service.issue == .locked(track: track, hasPreview: false))
     }
 
     @Test func siFallaLaPeticionNoQuedaNadaEnReproduccion() async throws {
-        let service = makeService(FakeStreaming(access: nil))
+        let service = makeService(FakeStreaming(access: nil, error: .offline))
+        let track = try #require(SampleData.tracks.first)
 
-        service.play(try #require(SampleData.tracks.first), isPreview: false)
+        service.play(track, isPreview: false)
         await service.loadTask?.value
 
         #expect(service.nowPlaying == nil)
         #expect(publisher.published.isEmpty)
+        #expect(service.issue == .failed(track: track, reason: .offline))
+    }
+
+    @Test func reproducirOtraVezBorraElAviso() async throws {
+        let service = makeService(FakeStreaming(access: nil))
+        let track = try #require(SampleData.tracks.first)
+        service.play(track, isPreview: false)
+        await service.loadTask?.value
+
+        service.play(track, isPreview: false)
+
+        #expect(service.issue == nil)
+        await service.loadTask?.value
+    }
+
+    @Test func unFalloDelElementoSeAvisaSinPerderLaPista() async throws {
+        let service = try await makePlayingService()
+
+        engine.onEvent?(.failed)
+
+        let track = try #require(service.nowPlaying?.track)
+        #expect(service.nowPlaying?.isPlaying == false)
+        #expect(service.issue == .failed(track: track, reason: .unexpected))
     }
 
     @Test func unaRespuestaTardiaSeIgnora() async throws {

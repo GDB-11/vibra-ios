@@ -22,15 +22,6 @@ struct RootView: View {
                 MainShell(environment: environment, router: router)
             }
         }
-        #if DEBUG
-        // TEMPORAL: ver PENDIENTE-fuente-de-audio.md.
-        .overlay(alignment: .top) {
-            if router.phase == .main, let repository = environment.streaming as? DebugStreamingRepository {
-                DebugStreamButton(repository: repository)
-                    .padding(.top, 8)
-            }
-        }
-        #endif
         .preferredColorScheme(.dark)
         .task { await followSession() }
         // También se ejecuta al arrancar, así que cierra una Live Activity que hubiera quedado abierta.
@@ -60,11 +51,8 @@ struct RootView: View {
               router.phase == .main
         else { return }
 
-        // El widget muestra una canción de ejemplo aunque todavía no se haya abierto ninguna.
-        if environment.playback.nowPlaying == nil {
-            guard let track = SampleData.tracks.first(where: { $0.id == NowPlayingSample.trackID }) else { return }
-            environment.playback.play(track, isPreview: false)
-        }
+        // El widget todavía muestra datos fijos: sin nada abierto no hay reproductor que enseñar.
+        guard environment.playback.nowPlaying != nil else { return }
         router.present(.player)
     }
 }

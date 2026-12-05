@@ -12,6 +12,11 @@ public protocol AuthRepository: Sendable {
     func currentUser() async throws -> UserProfile
 }
 
+/// Lista de todas las pistas. Los fallos llegan como `ContentError`.
+public protocol TrackListRepository: Sendable {
+    func tracks(cursor: String?) async throws -> Page<Track>
+}
+
 public protocol CatalogRepository: Sendable {
     func featuredArtist() async throws -> Artist
     func artist(id: String) async throws -> Artist

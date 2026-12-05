@@ -4,8 +4,15 @@ import Foundation
 public enum StreamAccess: Hashable, Sendable {
     /// `200`: URL firmada de la pista completa.
     case granted(url: URL)
-    /// `403`: sin derechos; solo se ofrece la vista previa de 30 s.
-    case locked(previewURL: URL)
+    /// `403`: sin derechos; solo se ofrece la vista previa de 30 s, si la pista la tiene.
+    case locked(previewURL: URL?)
+}
+
+/// Motivo por el que una pista no suena y que la interfaz debe mostrar.
+public enum PlaybackIssue: Equatable, Sendable {
+    /// El backend negó la pista completa.
+    case locked(track: Track, hasPreview: Bool)
+    case failed(track: Track, reason: ContentError)
 }
 
 public struct NowPlaying: Hashable, Sendable {

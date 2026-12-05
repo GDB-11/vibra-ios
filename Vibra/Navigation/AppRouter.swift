@@ -43,12 +43,12 @@ nonisolated enum Route: Hashable {
 /// Hojas que se presentan sobre las pestañas.
 nonisolated enum SheetDestination: Identifiable {
     /// Canción bloqueada (la respuesta `403`).
-    case lockedTrack(Track)
+    case lockedTrack(Track, hasPreview: Bool)
     case albumPurchase(Album)
 
     var id: String {
         switch self {
-        case .lockedTrack(let track): "track-\(track.id)"
+        case .lockedTrack(let track, _): "track-\(track.id)"
         case .albumPurchase(let album): "album-\(album.id)"
         }
     }
@@ -73,6 +73,8 @@ final class AppRouter {
 
     /// Cobertura que se presentará cuando termine de cerrarse la hoja.
     private var pendingCover: Cover?
+    /// Hoja que se presentará cuando termine de cerrarse la cobertura.
+    private var pendingSheet: SheetDestination?
 
     func push(_ route: Route) {
         paths[selectedTab, default: []].append(route)
@@ -86,6 +88,23 @@ final class AppRouter {
             pendingCover = newCover
             sheet = nil
         }
+    }
+
+    /// El caso inverso: la hoja espera a que se cierre la cobertura.
+    func present(sheet newSheet: SheetDestination) {
+        pendingCover = nil
+        if cover == nil {
+            sheet = newSheet
+        } else {
+            pendingSheet = newSheet
+            cover = nil
+        }
+    }
+
+    func coverDidDismiss() {
+        guard let pendingSheet else { return }
+        self.pendingSheet = nil
+        sheet = pendingSheet
     }
 
     func sheetDidDismiss() {
@@ -104,6 +123,7 @@ final class AppRouter {
         paths = [:]
         sheet = nil
         pendingCover = nil
+        pendingSheet = nil
         cover = nil
     }
 }

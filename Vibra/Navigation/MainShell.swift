@@ -33,8 +33,11 @@ struct MainShell: View {
         .sheet(item: $router.sheet, onDismiss: { router.sheetDidDismiss() }) { destination in
             sheetContent(destination)
         }
-        .fullScreenCover(item: $router.cover) { cover in
+        .fullScreenCover(item: $router.cover, onDismiss: { router.coverDidDismiss() }) { cover in
             coverContent(cover)
+        }
+        .onChange(of: environment.playback.issue) { _, issue in
+            showLockSheet(for: issue)
         }
         .task {
             // Si falla, la insignia se queda en "Gratis".
@@ -89,9 +92,7 @@ struct MainShell: View {
         switch tab {
         case .home:
             HomeView(
-                viewModel: HomeViewModel(catalog: environment.catalog, library: environment.library),
-                onSelectArtist: { router.push(.artist(id: $0.id)) },
-                onSelectAlbum: { router.push(.album(id: $0.id)) },
+                viewModel: HomeViewModel(repository: environment.tracks),
                 onSelectTrack: { open($0) }
             )
         case .search:
@@ -147,6 +148,10 @@ struct MainShell: View {
 
     private var bottomBar: some View {
         VStack(spacing: 8) {
+            PlaybackErrorBanner(issue: environment.playback.issue) {
+                environment.playback.clearIssue()
+            }
+            .padding(.horizontal, 12)
             if let nowPlaying = environment.playback.nowPlaying {
                 MiniPlayerView(
                     nowPlaying: nowPlaying,
@@ -165,21 +170,24 @@ struct MainShell: View {
 
     // MARK: - Presentaciones
 
-    /// En la integración real, un `403` de `streaming.streamAccess` abrirá la hoja de bloqueo.
+    /// Siempre se pide la reproducción: quién puede oír qué lo decide el backend.
     private func open(_ track: Track) {
-        if track.isLocked {
-            router.sheet = .lockedTrack(track)
-        } else {
-            environment.playback.play(track, isPreview: false)
-            router.present(.player)
-        }
+        environment.playback.play(track, isPreview: false)
+        router.present(.player)
+    }
+
+    /// Un `403` cambia el reproductor por la hoja de bloqueo.
+    private func showLockSheet(for issue: PlaybackIssue?) {
+        guard case .locked(let track, let hasPreview) = issue else { return }
+        environment.playback.clearIssue()
+        router.present(sheet: .lockedTrack(track, hasPreview: hasPreview))
     }
 
     private func sheetContent(_ destination: SheetDestination) -> some View {
         Group {
             switch destination {
-            case .lockedTrack(let track):
-                lockedContent(for: track)
+            case .lockedTrack(let track, let hasPreview):
+                lockedContent(for: track, hasPreview: hasPreview)
             case .albumPurchase(let album):
                 AlbumPurchaseView(
                     viewModel: AlbumPurchaseViewModel(album: album, billing: environment.billing),
@@ -199,9 +207,9 @@ struct MainShell: View {
         }
     }
 
-    private func lockedContent(for track: Track) -> some View {
+    private func lockedContent(for track: Track, hasPreview: Bool) -> some View {
         LockedContentView(
-            viewModel: LockedContentViewModel(track: track, billing: environment.billing),
+            viewModel: LockedContentViewModel(track: track, hasPreview: hasPreview, billing: environment.billing),
             onPlayPreview: {
                 environment.playback.play(track, isPreview: true)
                 router.present(.player)

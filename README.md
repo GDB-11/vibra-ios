@@ -4,18 +4,13 @@ App nativa de streaming de música (SwiftUI, Swift 6) para un curso de iOS. *Tod
 
 ## Estado actual
 
-Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass) con navegación completa. El registro, el inicio de sesión y la cuenta usan el backend; el resto usa datos de ejemplo y no hay compras: "Me gusta", comprar y restaurar envían la intención, pero no cambian nada.
+Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, la lista de pistas de Inicio y la reproducción usan el backend. Buscar, Biblioteca, los planes y las compras siguen con datos de ejemplo: "Me gusta", comprar y restaurar envían la intención, pero no cambian nada. Las canciones de ejemplo no existen en el backend, así que al tocarlas se muestra un error de reproducción.
 
-El reproductor es real (`PlaybackService`), con audio en segundo plano. Todavía no hay cola, así que saltar de canción no hace nada.
+El reproductor (`PlaybackService`) tiene audio en segundo plano. Todavía no hay cola, así que saltar de canción no hace nada. Si el audio falla a mitad de una pista, se avisa y al pulsar reproducir se pide otra URL y se empieza desde el principio.
 
-> **Pendiente:** la fuente de audio es temporal. Ver [PENDIENTE-fuente-de-audio.md](PENDIENTE-fuente-de-audio.md).
+## Probar la reproducción
 
-## Probar el audio (solo Debug)
-
-1. Inicia sesión, toca **Audio (DEBUG)** y pega una URL firmada `https`. Usa una vigencia mayor que la duración de la pista.
-2. Toca una canción. Todas suenan con ese archivo; en una vista previa tampoco se corta a los 30 s.
-
-Sin una URL, el reproductor queda vacío. La URL se olvida al cerrar la app. No la guardes en el repositorio, en notas ni en capturas, y revisa los registros de la consola antes de compartirlos.
+El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la hoja de bloqueo y, si la pista la tiene, ofrece la vista previa de 30 s. Para oír pistas completas mientras no haya compras con StoreKit, la cuenta necesita un derecho creado con `POST /v1/storekit/transactions` (ver el README de `vibra-backend`; requiere el modo demo). No registres ni compartas tokens ni URL firmadas.
 
 ## Requisitos
 
@@ -45,30 +40,28 @@ Sin una URL, el reproductor queda vacío. La URL se olvida al cerrar la app. No 
 | Pantalla | Cómo llegar |
 |---|---|
 | Portada y acceso | Al abrir la app; "Comenzar" y después "Entrar" o "Crear cuenta" (necesita el backend). Con una sesión guardada se entra directamente |
-| Inicio, Buscar, Biblioteca, Cuenta | Barra de pestañas |
-| Artista | Inicio → tarjeta "Destacado" |
-| Álbum | Inicio o Artista → portada |
+| Inicio, Buscar, Biblioteca, Cuenta | Barra de pestañas. Inicio muestra las pistas del backend |
+| Artista y álbum | Sin acceso hasta que Inicio cargue artistas y álbumes de la API (VIBR2-1148) |
 | Lista de reproducción | Biblioteca → Listas |
-| Reproductor y minirreproductor | Tocar una canción sin candado (las de *Is This It*) |
-| Contenido bloqueado | Tocar una canción con candado |
-| Compra de álbum | "Comprar" en un álbum bloqueado: comprarlo para siempre o suscribirse |
-| Muro de pago | Insignia "Gratis", Cuenta → Suscripción o "Suscribirse" en las hojas de compra y de contenido bloqueado |
+| Reproductor y minirreproductor | Tocar una canción |
+| Contenido bloqueado | Tocar una canción sin tener derecho a ella |
+| Compra de álbum | Desde la pantalla de álbum (sin acceso por ahora) |
+| Muro de pago | Insignia "Gratis", Cuenta → Suscripción o "Suscribirse" en la hoja de contenido bloqueado |
 
 ## Integrar el backend
 
 1. Sincroniza el contrato (ver [Contrato de la API](#contrato-de-la-api)); el cliente se genera en `Networking` al compilar.
 2. Implementa allí los protocolos pendientes de `Packages/Domain/Sources/Domain/Repositories`.
-3. Sustituye los `Sample*` en `Vibra/AppEnvironment.swift`. El reproductor ya es el de `Playback`; la fuente de audio se sustituye según [PENDIENTE-fuente-de-audio.md](PENDIENTE-fuente-de-audio.md).
-4. Revisa `MainShell.open(_:)`: el `403` de `streamAccess` debe abrir la hoja de bloqueo con su `previewUrl`.
-5. Revisa los comentarios "Falta mostrar el error" en los ViewModels.
+3. Sustituye los `Sample*` en `Vibra/AppEnvironment.swift`. Los repositorios remotos comparten una sola `APIConnection`.
+4. Revisa los comentarios "Falta mostrar el error" en los ViewModels.
 
-`isLocked` representa la respuesta del backend; la app no calcula derechos. Los modelos de `Domain` se definieron a partir de `vibra-docs`, antes de que se publicaran los endpoints; contrástalos con el contrato al integrar cada uno.
+`isLocked` representa la respuesta del backend; la app no calcula derechos. La lista de pistas no lo trae, así que de momento no muestra candados. Los modelos de `Domain` se definieron a partir de `vibra-docs`, antes de que se publicaran los endpoints; contrástalos con el contrato al integrar cada uno.
 
 ## Widget y Live Activity
 
 - **Widget:** ejecuta la app y, en la pantalla de inicio del simulador, añade el widget mediano de Vibra. Muestra datos fijos.
 - **Live Activity:** abre una canción y bloquea el simulador (⌘L). También aparece en la Dynamic Island si el simulador la tiene. Se cierra al cerrar sesión.
-- Tocar cualquiera de las dos abre el reproductor, siempre que haya sesión.
+- Tocar cualquiera de las dos abre el reproductor, siempre que haya sesión y una canción abierta.
 - Sus controles son solo visuales (harían falta App Intents). Los controles multimedia del sistema (reproducir, pausar y mover la posición) los da `PlaybackService`.
 - Todavía no hay App Group; se necesitará cuando el widget muestre datos reales.
 
@@ -103,7 +96,7 @@ cd Packages/Playback
 xcodebuild -scheme Playback -destination 'platform=iOS Simulator,name=<simulador>' test
 ```
 
-`NetworkingTests` cubre la renovación de tokens, el middleware y las fechas, sin red ni llavero:
+`NetworkingTests` cubre la renovación de tokens, el middleware, la lista de pistas, la reproducción y las fechas, sin red ni llavero:
 
 ```bash
 cd Packages/Networking
@@ -118,6 +111,6 @@ xcodebuild -scheme Networking -destination 'platform=iOS Simulator,name=<simulad
 
 La copia actual corresponde a la entrada v0.8.0 del `CHANGELOG.md` de `vibra-contracts`. Antes de sincronizar, revisa ese registro: una respuesta nueva obliga a actualizar los `switch` sobre el cliente generado.
 
-De sus operaciones, la app solo usa `register`, `login`, `refreshSession` y `getCurrentUser`. El catálogo, la reproducción (`getTrackStream`, con el `403` y su `previewUrl`), los planes, los derechos, las transacciones de StoreKit y la cancelación de la suscripción están en el contrato, pero todavía no se han integrado.
+De sus operaciones, la app usa `register`, `login`, `refreshSession`, `getCurrentUser`, `listTracks` y `getTrackStream` (con el `403` y su `previewUrl`). Artistas, álbumes, planes, derechos, transacciones de StoreKit y cancelación de la suscripción están en el contrato, pero todavía no se han integrado.
 
 `register`, `login` y `refreshSession` pueden responder `429` al superar el límite de solicitudes: la app pide esperar y conserva la sesión.

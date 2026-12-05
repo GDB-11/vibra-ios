@@ -1,16 +1,28 @@
 import Domain
+import Foundation
 import Observation
 
 @Observable
 @MainActor
 public final class LockedContentViewModel {
     public let track: Track
+    /// `false` si el backend no ofreció vista previa.
+    public let hasPreview: Bool
 
     private let billing: any BillingRepository
 
-    public init(track: Track, billing: any BillingRepository) {
+    public init(track: Track, hasPreview: Bool = true, billing: any BillingRepository) {
         self.track = track
+        self.hasPreview = hasPreview
         self.billing = billing
+    }
+
+    public var explanation: String {
+        if hasPreview {
+            String(localized: "\"\(track.title)\" requiere una suscripción o la compra de la pista. Puedes escuchar una vista previa de 30 segundos.")
+        } else {
+            String(localized: "\"\(track.title)\" requiere una suscripción o la compra de la pista. No tiene vista previa.")
+        }
     }
 
     /// Devuelve `true` si la hoja puede cerrarse.
