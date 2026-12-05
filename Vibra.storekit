@@ -1,6 +1,18 @@
 {
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
   "identifier" : "7E1B5A2C",
-  "nonRenewingSubscriptions" : [],
+  "nonRenewingSubscriptions" : [
+
+  ],
   "products" : [
     {
       "displayPrice" : "24.90",
@@ -154,23 +166,53 @@
     }
   ],
   "settings" : {
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
+    "_compatibilityTimeRate" : {
+      "3" : 6
+    },
+    "_disableDialogs" : false,
+    "_failTransactionsEnabled" : false,
     "_locale" : "es_MX",
-    "_storefront" : "PER"
+    "_renewalBillingIssuesEnabled" : false,
+    "_storefront" : "PER",
+    "_storeKitErrors" : [
+
+    ],
+    "_timeRate" : 1003
   },
   "subscriptionGroups" : [
     {
       "id" : "5A1C9E00",
-      "localizations" : [],
+      "localizations" : [
+
+      ],
       "name" : "Vibra Premium",
       "subscriptions" : [
         {
-          "adHocOffers" : [],
-          "codeOffers" : [],
+          "adHocOffers" : [
+
+          ],
+          "billingPlans" : [
+            {
+              "billingPlanType" : "BILLED_UPFRONT",
+              "commitmentDisplayPrice" : "16.90",
+              "displayPrice" : "16.90",
+              "internalID" : "E5F1A0AA",
+              "isEnabled" : true
+            }
+          ],
+          "codeOffers" : [
+
+          ],
           "displayPrice" : "16.90",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "5A1CC001",
-          "introductoryOffer" : null,
+          "introductoryOffers" : [
+
+          ],
           "localizations" : [
             {
               "description" : "Todo el catálogo, mes a mes.",
@@ -182,16 +224,34 @@
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Plan mensual",
           "subscriptionGroupID" : "5A1C9E00",
-          "type" : "RecurringSubscription"
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
         },
         {
-          "adHocOffers" : [],
-          "codeOffers" : [],
+          "adHocOffers" : [
+
+          ],
+          "billingPlans" : [
+            {
+              "billingPlanType" : "BILLED_UPFRONT",
+              "commitmentDisplayPrice" : "149.90",
+              "displayPrice" : "149.90",
+              "internalID" : "93A357B9",
+              "isEnabled" : true
+            }
+          ],
+          "codeOffers" : [
+
+          ],
           "displayPrice" : "149.90",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "5A1CC002",
-          "introductoryOffer" : null,
+          "introductoryOffers" : [
+
+          ],
           "localizations" : [
             {
               "description" : "Todo el catálogo durante un año.",
@@ -203,13 +263,16 @@
           "recurringSubscriptionPeriod" : "P1Y",
           "referenceName" : "Plan anual",
           "subscriptionGroupID" : "5A1C9E00",
-          "type" : "RecurringSubscription"
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
         }
       ]
     }
   ],
   "version" : {
-    "major" : 4,
+    "major" : 5,
     "minor" : 0
   }
 }
