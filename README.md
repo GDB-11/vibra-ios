@@ -33,7 +33,7 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 | `Packages/DesignSystem` | Colores y componentes Aeroglass |
 | `Packages/Features` | Un objetivo `<Nombre>Feature` por funcionalidad |
 | `Packages/WidgetShared` | Tipos compartidos entre la app y la extensión |
-| `Vibra.storekit` | Productos de prueba de StoreKit (todavía vacío) |
+| `Vibra.storekit` | Productos de prueba de StoreKit ([detalle](#productos-de-storekit)) |
 
 ## Pantallas
 
@@ -56,6 +56,21 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 4. Revisa los comentarios "Falta mostrar el error" en los ViewModels.
 
 `isLocked` representa la respuesta del backend; la app no calcula derechos. La lista de pistas no lo trae, así que de momento no muestra candados. Los modelos de `Domain` se definieron a partir de `vibra-docs`, antes de que se publicaran los endpoints; contrástalos con el contrato al integrar cada uno.
+
+## Productos de StoreKit
+
+`Vibra.storekit` ya está asociado a la acción Run del esquema `Vibra`. Los identificadores y precios copian las semillas de `vibra-db` (`0001_the_new_abnormal.sql` y `0002_plans.sql`); si cambian allí, cámbialos aquí. La tienda es Perú (PEN).
+
+| Producto | Tipo | Precio |
+|---|---|---|
+| `vibra.plan.monthly` | Suscripción mensual, grupo "Vibra Premium" | S/ 16.90 |
+| `vibra.plan.annual` | Suscripción anual, mismo grupo y nivel | S/ 149.90 |
+| `vibra.album.the_new_abnormal` | No consumible | S/ 24.90 |
+| `vibra.track.the_new_abnormal.01` a `.09` | No consumibles | S/ 3.40 |
+
+**Comprobar la carga:** en las compilaciones Debug, la app pide los productos al arrancar. Ejecútala desde Xcode (⌘R) y filtra la consola por la categoría `StoreKit`: debe aparecer `Productos cargados: 12/12`. El archivo se aplica al lanzar la app desde Xcode; no se espera que cargue productos una `.app` instalada por otro medio, como en Run.cloud.
+
+**Renovación acelerada para la demostración:** selecciona `Vibra.storekit` en Xcode, elige **Editor > Subscription Renewal Rate > Monthly Renewal Every 30 Seconds** y guarda.
 
 ## Widget y Live Activity
 
@@ -103,6 +118,13 @@ xcodebuild -scheme Playback -destination 'platform=iOS Simulator,name=<simulador
 ```bash
 cd Packages/Networking
 xcodebuild -scheme Networking -destination 'platform=iOS Simulator,name=<simulador>' -skipPackagePluginValidation test
+```
+
+`StoreTests` revisa los identificadores, tipos y precios de `Vibra.storekit`:
+
+```bash
+cd Packages/Store
+xcodebuild -scheme Store -destination 'platform=iOS Simulator,name=<simulador>' test
 ```
 
 ## Contrato de la API
