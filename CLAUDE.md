@@ -63,7 +63,7 @@ Data flow: `View → ViewModel (@Observable, @MainActor) → Repository (protoco
 - Subscription group with monthly + annual; non-consumables for a few albums/tracks, mapped by the API's `storeProductId`.
 - After a purchase, send the transaction to `POST /v1/storekit/transactions`. The backend trusts it in demo mode only.
 - Listen to `Transaction.updates` from app launch.
-- The `.storekit` renewal rate is set to "Monthly Renewal Every 30 Seconds" for demos.
+- The `.storekit` renewal rate is set to "Any Renewal Every 30 Seconds" for demos.
 - Free Apple account: do **not** add the "In-App Purchase" capability if Xcode refuses to sign. Test on the Simulator first.
 
 ## Widget / Live Activity

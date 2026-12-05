@@ -70,7 +70,7 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 
 **Comprobar la carga:** en las compilaciones Debug, la app pide los productos al arrancar. Ejecútala desde Xcode (⌘R) y filtra la consola por la categoría `StoreKit`: debe aparecer `Productos cargados: 12/12`. El archivo se aplica al lanzar la app desde Xcode; no se espera que cargue productos una `.app` instalada por otro medio, como en Run.cloud.
 
-**Renovación acelerada para la demostración:** selecciona `Vibra.storekit` en Xcode, elige **Editor > Subscription Renewal Rate > Monthly Renewal Every 30 Seconds** y guarda.
+**Renovación acelerada para la demostración:** ya está guardada en `Vibra.storekit`. Para revisarla o volver a activarla, selecciona el archivo en Xcode y, en **Configuration Settings > Purchase Options > Subscription Renewal Rate**, elige **Any Renewal Every 30 Seconds**.
 
 ## Widget y Live Activity
 
