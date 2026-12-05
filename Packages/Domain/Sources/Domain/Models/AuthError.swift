@@ -5,6 +5,8 @@ public enum AuthError: Error, Equatable, Sendable {
     /// Mensajes del servidor, ya en español.
     case invalidInput([String])
     case sessionExpired
+    /// El servidor limita la frecuencia de las solicitudes (429); hay que esperar antes de repetir.
+    case tooManyRequests
     case offline
     case unexpected
 }

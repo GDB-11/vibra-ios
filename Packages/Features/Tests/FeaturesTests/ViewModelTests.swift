@@ -46,6 +46,17 @@ struct ViewModelTests {
         #expect(viewModel.password == "x")
     }
 
+    @Test func accesoPideEsperarSiHayDemasiadosIntentos() async {
+        let viewModel = AuthViewModel(repository: FailingAuthRepository(error: .tooManyRequests))
+        viewModel.email = "ana@example.com"
+        viewModel.password = "x"
+
+        let didEnter = await viewModel.submit()
+
+        #expect(!didEnter)
+        #expect(viewModel.errorMessage == "Demasiados intentos. Espera un momento e inténtalo de nuevo.")
+    }
+
     @Test func inicioCargaElCatalogoDeEjemplo() async {
         let viewModel = HomeViewModel(catalog: SampleCatalogRepository(), library: SampleLibraryRepository())
 

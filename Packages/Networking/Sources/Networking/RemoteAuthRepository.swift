@@ -40,6 +40,8 @@ public struct RemoteAuthRepository: AuthRepository {
                 }
             case .unauthorized:
                 throw AuthError.invalidCredentials
+            case .tooManyRequests:
+                throw AuthError.tooManyRequests
             case .internalServerError, .undocumented:
                 throw AuthError.unexpected
             }
@@ -60,6 +62,8 @@ public struct RemoteAuthRepository: AuthRepository {
                 }
             case .conflict:
                 throw AuthError.emailTaken
+            case .tooManyRequests:
+                throw AuthError.tooManyRequests
             case .internalServerError, .undocumented:
                 throw AuthError.unexpected
             }
@@ -101,6 +105,9 @@ public struct RemoteAuthRepository: AuthRepository {
             return SessionTokens(try ok.body.json)
         case .badRequest, .unauthorized:
             throw RefreshRejectedError()
+        case .tooManyRequests:
+            // No rechaza el token: la sesión se conserva y se puede renovar más tarde.
+            throw AuthError.tooManyRequests
         case .internalServerError, .undocumented:
             throw AuthError.unexpected
         }
