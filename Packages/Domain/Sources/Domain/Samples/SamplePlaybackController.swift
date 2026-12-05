@@ -5,12 +5,15 @@ import Observation
 @MainActor
 public final class SamplePlaybackController: PlaybackControlling {
     public private(set) var nowPlaying: NowPlaying?
+    public private(set) var issue: PlaybackIssue?
 
-    public init(nowPlaying: NowPlaying? = nil) {
+    public init(nowPlaying: NowPlaying? = nil, issue: PlaybackIssue? = nil) {
         self.nowPlaying = nowPlaying
+        self.issue = issue
     }
 
     public func play(_ track: Track, isPreview: Bool) {
+        issue = nil
         nowPlaying = Self.sample(track, isPreview: isPreview)
     }
 
@@ -19,7 +22,12 @@ public final class SamplePlaybackController: PlaybackControlling {
     public func skipToPrevious() {}
 
     public func stop() {
+        issue = nil
         nowPlaying = nil
+    }
+
+    public func clearIssue() {
+        issue = nil
     }
 
     public static func sample(_ track: Track, isPreview: Bool = false) -> NowPlaying {

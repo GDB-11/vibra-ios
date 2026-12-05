@@ -1,4 +1,5 @@
 import Domain
+import Foundation
 import Testing
 
 import AuthFeature
@@ -57,13 +58,71 @@ struct ViewModelTests {
         #expect(viewModel.errorMessage == "Demasiados intentos. Espera un momento e inténtalo de nuevo.")
     }
 
-    @Test func inicioCargaElCatalogoDeEjemplo() async {
-        let viewModel = HomeViewModel(catalog: SampleCatalogRepository(), library: SampleLibraryRepository())
+    @Test func inicioCargaLaPrimeraPagina() async {
+        let viewModel = HomeViewModel(repository: StubTrackListRepository(pages: [nil: .success(firstPage)]))
+
+        await viewModel.loadIfNeeded()
+
+        #expect(viewModel.state.value == firstPage.items)
+        #expect(viewModel.nextCursor == "dos")
+        #expect(viewModel.loadErrorMessage == nil)
+    }
+
+    @Test func inicioAnadeLaPaginaSiguienteSinRepetirPistas() async {
+        let second = Page(items: Array(SampleData.tracks[1...3]))
+        let viewModel = HomeViewModel(
+            repository: StubTrackListRepository(pages: [nil: .success(firstPage), "dos": .success(second)])
+        )
+
+        await viewModel.load()
+        await viewModel.loadNextPage()
+
+        #expect(viewModel.state.value == Array(SampleData.tracks[0...3]))
+        #expect(viewModel.nextCursor == nil)
+    }
+
+    @Test func inicioMuestraElErrorDeCarga() async {
+        let viewModel = HomeViewModel(repository: StubTrackListRepository(pages: [nil: .failure(.offline)]))
 
         await viewModel.load()
 
-        #expect(viewModel.state.value?.albums.count == 6)
-        #expect(viewModel.state.value?.recentlyPlayed.isEmpty == false)
+        #expect(viewModel.state.hasFailed)
+        #expect(viewModel.loadError == .offline)
+        #expect(viewModel.loadErrorMessage != nil)
+    }
+
+    @Test func siFallaLaPaginaSiguienteSeConservaLaLista() async {
+        let viewModel = HomeViewModel(
+            repository: StubTrackListRepository(pages: [nil: .success(firstPage), "dos": .failure(.unexpected)])
+        )
+
+        await viewModel.load()
+        await viewModel.loadNextPage()
+
+        #expect(viewModel.state.value == firstPage.items)
+        #expect(viewModel.nextPageError == .unexpected)
+        #expect(viewModel.nextCursor == "dos")
+    }
+
+    @Test func soloLosFallosDeReproduccionTienenAviso() throws {
+        let track = try #require(SampleData.tracks.first)
+        let playback = SamplePlaybackController(issue: .failed(track: track, reason: .notFound))
+        let viewModel = PlayerViewModel(playback: playback, library: SampleLibraryRepository())
+
+        #expect(PlayerViewModel.failureMessage(for: viewModel.issue) != nil)
+        #expect(PlayerViewModel.failureMessage(for: .locked(track: track, hasPreview: true)) == nil)
+
+        viewModel.dismissIssue()
+
+        #expect(viewModel.issue == nil)
+    }
+
+    @Test func laHojaDeBloqueoNoOfreceUnaVistaPreviaQueNoExiste() throws {
+        let track = try #require(SampleData.tracks.first)
+        let viewModel = LockedContentViewModel(track: track, hasPreview: false, billing: SampleBillingRepository())
+
+        #expect(!viewModel.hasPreview)
+        #expect(viewModel.explanation.contains("No tiene vista previa"))
     }
 
     @Test func albumInexistenteTerminaEnError() async {
@@ -149,6 +208,18 @@ struct ViewModelTests {
         await viewModel.load()
 
         #expect(viewModel.state.value?.user.initials == "JS")
+    }
+}
+
+private let firstPage = Page(items: Array(SampleData.tracks[0...1]), nextCursor: "dos")
+
+/// Responde a cada cursor con la página o el fallo configurado.
+private struct StubTrackListRepository: TrackListRepository {
+    let pages: [String?: Result<Page<Track>, ContentError>]
+
+    func tracks(cursor: String?) async throws -> Page<Track> {
+        guard let result = pages[cursor] else { throw ContentError.notFound }
+        return try result.get()
     }
 }
 

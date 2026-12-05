@@ -18,7 +18,7 @@ public struct MiniPlayerView: View {
         HStack(spacing: 10) {
             Button(action: onOpen) {
                 HStack(spacing: 10) {
-                    CoverArtPlaceholder(hue: nowPlaying.track.artworkHue, cornerRadius: 9)
+                    CoverArtView(url: nowPlaying.track.coverURL, hue: nowPlaying.track.artworkHue, cornerRadius: 9)
                         .frame(width: 38, height: 38)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(nowPlaying.track.title)

@@ -12,6 +12,7 @@ public final class PlaybackService: PlaybackControlling {
     private static let previewDurationSeconds = 30
 
     public private(set) var nowPlaying: NowPlaying?
+    public private(set) var issue: PlaybackIssue?
 
     @ObservationIgnored private let streaming: any StreamingRepository
     @ObservationIgnored private let engine: any AudioEngine
@@ -66,6 +67,7 @@ public final class PlaybackService: PlaybackControlling {
         hasFailed = false
         resumesAfterInterruption = false
         wantsToPlay = true
+        issue = nil
         nowPlaying = NowPlaying(
             track: track,
             elapsedSeconds: 0,
@@ -75,10 +77,15 @@ public final class PlaybackService: PlaybackControlling {
         )
 
         loadTask = Task { [weak self, streaming = self.streaming] in
-            let access = try? await streaming.streamAccess(trackID: track.id)
+            let result: Result<StreamAccess, ContentError>
+            do {
+                result = .success(try await streaming.streamAccess(trackID: track.id))
+            } catch {
+                result = .failure(error as? ContentError ?? .unexpected)
+            }
             // Otra pista o `stop()` dejan sin efecto una respuesta tardía.
             guard !Task.isCancelled else { return }
-            self?.finishLoading(access, track: track, isPreview: isPreview)
+            self?.finishLoading(result, track: track, isPreview: isPreview)
         }
     }
 
@@ -96,7 +103,12 @@ public final class PlaybackService: PlaybackControlling {
     /// Sin efecto hasta que exista la cola de reproducción.
     public func skipToPrevious() {}
 
+    public func clearIssue() {
+        issue = nil
+    }
+
     public func stop() {
+        issue = nil
         loadTask?.cancel()
         loadTask = nil
         wantsToPlay = false
@@ -113,21 +125,24 @@ public final class PlaybackService: PlaybackControlling {
 
     // MARK: - Carga y estado
 
-    private func finishLoading(_ access: StreamAccess?, track: Track, isPreview: Bool) {
+    private func finishLoading(_ result: Result<StreamAccess, ContentError>, track: Track, isPreview: Bool) {
         let url: URL
         let playsPreview: Bool
 
-        switch access {
-        case .granted(let fullURL):
+        switch result {
+        case .success(.granted(let fullURL)):
             // Si ya hay derechos, se reproduce la pista completa aunque se pidiera la vista previa.
             url = fullURL
             playsPreview = false
-        case .locked(let previewURL) where isPreview:
+        case .success(.locked(let previewURL)):
+            guard isPreview, let previewURL else {
+                abandon(with: .locked(track: track, hasPreview: previewURL != nil))
+                return
+            }
             url = previewURL
             playsPreview = true
-        case .locked, nil:
-            // Falta mostrar el error y el muro de pago al conectar la selección (VIBR2-1092).
-            stop()
+        case .failure(let reason):
+            abandon(with: .failed(track: track, reason: reason))
             return
         }
 
@@ -144,7 +159,7 @@ public final class PlaybackService: PlaybackControlling {
         do {
             try session.activate()
         } catch {
-            stop()
+            abandon(with: .failed(track: track, reason: .unexpected))
             return
         }
 
@@ -155,6 +170,12 @@ public final class PlaybackService: PlaybackControlling {
             engine.play()
         }
         publish()
+    }
+
+    /// Deja de reproducir y publica el motivo.
+    private func abandon(with newIssue: PlaybackIssue) {
+        stop()
+        issue = newIssue
     }
 
     private func pause() {
@@ -180,12 +201,14 @@ public final class PlaybackService: PlaybackControlling {
                 // Tras una interrupción hay que activar la sesión otra vez.
                 try session.activate()
             } catch {
+                issue = .failed(track: current.track, reason: .unexpected)
                 return
             }
         }
 
         wantsToPlay = true
         resumesAfterInterruption = false
+        issue = nil
 
         if hasFinished {
             hasFinished = false
@@ -237,6 +260,7 @@ public final class PlaybackService: PlaybackControlling {
             engine.reset()
             update(isPlaying: false)
             publish()
+            issue = .failed(track: current.track, reason: .unexpected)
         }
     }
 

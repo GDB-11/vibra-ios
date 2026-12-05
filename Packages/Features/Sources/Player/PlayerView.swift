@@ -14,6 +14,9 @@ public struct PlayerView: View {
     public var body: some View {
         VStack(spacing: 0) {
             topBar
+            PlaybackErrorBanner(issue: viewModel.issue, onDismiss: { viewModel.dismissIssue() })
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
             if let nowPlaying = viewModel.nowPlaying {
                 ScrollView {
                     content(nowPlaying)
@@ -57,7 +60,8 @@ public struct PlayerView: View {
 
     private func content(_ nowPlaying: NowPlaying) -> some View {
         VStack(spacing: 26) {
-            CoverArtPlaceholder(
+            CoverArtView(
+                url: nowPlaying.track.coverURL,
                 hue: nowPlaying.track.artworkHue,
                 cornerRadius: 22,
                 caption: String(localized: "PORTADA DEL ÁLBUM\n\(nowPlaying.track.albumTitle)")

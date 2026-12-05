@@ -47,6 +47,19 @@ public struct SampleCatalogRepository: CatalogRepository {
     }
 }
 
+public struct SampleTrackListRepository: TrackListRepository {
+    private let isEmpty: Bool
+
+    public init(isEmpty: Bool = false) {
+        self.isEmpty = isEmpty
+    }
+
+    /// Una sola página con todas las pistas de ejemplo.
+    public func tracks(cursor: String?) async throws -> Page<Track> {
+        Page(items: isEmpty ? [] : SampleData.tracks)
+    }
+}
+
 public struct SampleSearchRepository: SearchRepository {
     private let isEmpty: Bool
 

@@ -1,31 +1,19 @@
 import Domain
 import Foundation
 import OpenAPIRuntime
-import OpenAPIURLSession
 
 /// Cuentas y sesiones contra `vibra-backend`, sobre el cliente generado.
 public struct RemoteAuthRepository: AuthRepository {
     private let client: Client
     private let session: TokenRefresher
 
-    public init(baseURL: URL) {
-        self.init(baseURL: baseURL, transport: URLSessionTransport(), store: KeychainTokenStore())
+    public init(connection: APIConnection) {
+        client = connection.client
+        session = connection.session
     }
 
     init(baseURL: URL, transport: any ClientTransport, store: any TokenStore) {
-        let configuration = Configuration(dateTranscoder: LenientDateTranscoder())
-        // La renovación usa un cliente sin el middleware, para no renovar en bucle.
-        let anonymous = Client(serverURL: baseURL, configuration: configuration, transport: transport)
-        let session = TokenRefresher(store: store) { refreshToken in
-            try await Self.refresh(refreshToken, using: anonymous)
-        }
-        self.session = session
-        client = Client(
-            serverURL: baseURL,
-            configuration: configuration,
-            transport: transport,
-            middlewares: [AuthMiddleware(session: session)]
-        )
+        self.init(connection: APIConnection(baseURL: baseURL, transport: transport, store: store))
     }
 
     public func signIn(email: String, password: String) async throws {
@@ -99,7 +87,7 @@ public struct RemoteAuthRepository: AuthRepository {
         }
     }
 
-    private static func refresh(_ refreshToken: String, using client: Client) async throws -> SessionTokens {
+    static func refresh(_ refreshToken: String, using client: Client) async throws -> SessionTokens {
         switch try await client.refreshSession(body: .json(.init(refreshToken: refreshToken))) {
         case .ok(let ok):
             return SessionTokens(try ok.body.json)
