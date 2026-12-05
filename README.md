@@ -56,13 +56,13 @@ Sin una URL, el reproductor queda vacío. La URL se olvida al cerrar la app. No 
 
 ## Integrar el backend
 
-1. Sincroniza el contrato; el cliente se genera en `Networking` al compilar.
+1. Sincroniza el contrato (ver [Contrato de la API](#contrato-de-la-api)); el cliente se genera en `Networking` al compilar.
 2. Implementa allí los protocolos pendientes de `Packages/Domain/Sources/Domain/Repositories`.
 3. Sustituye los `Sample*` en `Vibra/AppEnvironment.swift`. El reproductor ya es el de `Playback`; la fuente de audio se sustituye según [PENDIENTE-fuente-de-audio.md](PENDIENTE-fuente-de-audio.md).
 4. Revisa `MainShell.open(_:)`: el `403` de `streamAccess` debe abrir la hoja de bloqueo con su `previewUrl`.
 5. Revisa los comentarios "Falta mostrar el error" en los ViewModels.
 
-`isLocked` representa la respuesta del backend; la app no calcula derechos. Los modelos de `Domain` se definieron a partir de `vibra-docs`, antes de que el contrato tuviera endpoints; ajústalos al integrar cada uno.
+`isLocked` representa la respuesta del backend; la app no calcula derechos. Los modelos de `Domain` se definieron a partir de `vibra-docs`, antes de que se publicaran los endpoints; contrástalos con el contrato al integrar cada uno.
 
 ## Widget y Live Activity
 
@@ -115,3 +115,9 @@ xcodebuild -scheme Networking -destination 'platform=iOS Simulator,name=<simulad
 ```bash
 ./scripts/sync-contract.sh   # requiere vibra-contracts junto a este repositorio
 ```
+
+La copia actual corresponde a la entrada v0.8.0 del `CHANGELOG.md` de `vibra-contracts`. Antes de sincronizar, revisa ese registro: una respuesta nueva obliga a actualizar los `switch` sobre el cliente generado.
+
+De sus operaciones, la app solo usa `register`, `login`, `refreshSession` y `getCurrentUser`. El catálogo, la reproducción (`getTrackStream`, con el `403` y su `previewUrl`), los planes, los derechos, las transacciones de StoreKit y la cancelación de la suscripción están en el contrato, pero todavía no se han integrado.
+
+`register`, `login` y `refreshSession` pueden responder `429` al superar el límite de solicitudes: la app pide esperar y conserva la sesión.

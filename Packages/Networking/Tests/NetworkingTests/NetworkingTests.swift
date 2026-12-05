@@ -27,6 +27,25 @@ private final class Counter: Sendable {
 
 private struct OfflineError: Error {}
 
+/// Responde cada operación con un estado fijo y un Problem Details vacío.
+private struct StubTransport: ClientTransport {
+    let statuses: [String: Int]
+
+    func send(
+        _ request: HTTPRequest,
+        body: HTTPBody?,
+        baseURL: URL,
+        operationID: String
+    ) async throws -> (HTTPResponse, HTTPBody?) {
+        let status = try #require(statuses[operationID])
+        let response = HTTPResponse(
+            status: .init(code: status),
+            headerFields: [.contentType: "application/problem+json"]
+        )
+        return (response, HTTPBody("{}"))
+    }
+}
+
 private func makeTokens(_ suffix: String, refreshExpiresIn: TimeInterval = 3600) -> SessionTokens {
     SessionTokens(
         accessToken: "access-\(suffix)",
@@ -171,6 +190,45 @@ struct AuthMiddlewareTests {
 
         #expect(response.status.code == 401)
         #expect(calls.value == 1)
+    }
+}
+
+struct RemoteAuthRepositoryTests {
+    private func makeRepository(
+        statuses: [String: Int],
+        store: InMemoryTokenStore
+    ) throws -> RemoteAuthRepository {
+        let baseURL = try #require(URL(string: "https://example.invalid"))
+        return RemoteAuthRepository(baseURL: baseURL, transport: StubTransport(statuses: statuses), store: store)
+    }
+
+    @Test func elLimiteDeSolicitudesAlEntrarSeDistingue() async throws {
+        let repository = try makeRepository(statuses: ["login": 429], store: InMemoryTokenStore())
+
+        await #expect(throws: AuthError.tooManyRequests) {
+            try await repository.signIn(email: "ana@example.com", password: "Secreta-1")
+        }
+    }
+
+    @Test func elLimiteDeSolicitudesAlRegistrarseSeDistingue() async throws {
+        let repository = try makeRepository(statuses: ["register": 429], store: InMemoryTokenStore())
+
+        await #expect(throws: AuthError.tooManyRequests) {
+            try await repository.register(email: "ana@example.com", password: "Secreta-1", displayName: "Ana")
+        }
+    }
+
+    @Test func elLimiteDeSolicitudesAlRenovarConservaLaSesion() async throws {
+        let store = InMemoryTokenStore(makeTokens("1"))
+        let repository = try makeRepository(
+            statuses: ["getCurrentUser": 401, "refreshSession": 429],
+            store: store
+        )
+
+        await #expect(throws: AuthError.tooManyRequests) {
+            _ = try await repository.currentUser()
+        }
+        #expect(try store.load()?.refreshToken == "refresh-1")
     }
 }
 

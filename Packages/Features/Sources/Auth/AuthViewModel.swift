@@ -70,6 +70,8 @@ public final class AuthViewModel {
             String(localized: "Ya existe una cuenta con ese correo.")
         case .invalidInput(let messages) where !messages.isEmpty:
             messages.joined(separator: "\n")
+        case .tooManyRequests:
+            String(localized: "Demasiados intentos. Espera un momento e inténtalo de nuevo.")
         case .offline:
             String(localized: "No hay conexión con el servidor. Revisa tu red e inténtalo de nuevo.")
         default:
