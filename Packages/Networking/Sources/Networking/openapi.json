@@ -1387,14 +1387,7 @@
             "type": "boolean"
           },
           "subscription": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SubscriptionResponse"
-              }
-            ]
+            "$ref": "#/components/schemas/SubscriptionResponse"
           },
           "purchasedTrackIds": {
             "type": "array",
@@ -1696,7 +1689,10 @@
           "currentPeriodEnd",
           "cancelAtPeriodEnd"
         ],
-        "type": "object",
+        "type": [
+          "null",
+          "object"
+        ],
         "properties": {
           "planId": {
             "type": "string",
