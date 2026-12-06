@@ -7,10 +7,19 @@ public struct HomeView: View {
 
     @State private var viewModel: HomeViewModel
     private let onSelectTrack: (Track) -> Void
+    private let onSelectAlbum: (Album) -> Void
+    private let onSelectArtist: (Artist) -> Void
 
-    public init(viewModel: HomeViewModel, onSelectTrack: @escaping (Track) -> Void) {
+    public init(
+        viewModel: HomeViewModel,
+        onSelectTrack: @escaping (Track) -> Void,
+        onSelectAlbum: @escaping (Album) -> Void,
+        onSelectArtist: @escaping (Artist) -> Void
+    ) {
         _viewModel = State(initialValue: viewModel)
         self.onSelectTrack = onSelectTrack
+        self.onSelectAlbum = onSelectAlbum
+        self.onSelectArtist = onSelectArtist
     }
 
     public var body: some View {
@@ -38,6 +47,7 @@ public struct HomeView: View {
                         EmptyStateView(String(localized: "Todavía no hay canciones."))
                     } else {
                         quickPicks(Array(tracks.prefix(Self.quickPickCount)))
+                        shelves
                         SectionTitle(String(localized: "Todas las canciones"))
                         trackList(tracks)
                         nextPageFooter
@@ -50,6 +60,99 @@ public struct HomeView: View {
         }
         .background { AeroBackground() }
         .task { await viewModel.loadIfNeeded() }
+    }
+
+    /// Estantes horizontales de álbumes y artistas. Si fallan, la lista de pistas sigue visible.
+    @ViewBuilder
+    private var shelves: some View {
+        if let message = viewModel.shelvesErrorMessage {
+            VStack(spacing: 10) {
+                errorText(message)
+                Button(String(localized: "Reintentar")) {
+                    Task { await viewModel.load() }
+                }
+                .buttonStyle(AeroSecondaryButtonStyle())
+            }
+        }
+        if !viewModel.albums.isEmpty {
+            VStack(spacing: 10) {
+                SectionTitle(String(localized: "Álbumes"))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 14) {
+                        ForEach(viewModel.albums) { album in
+                            albumCard(album)
+                        }
+                    }
+                }
+            }
+        }
+        if !viewModel.artists.isEmpty {
+            VStack(spacing: 10) {
+                SectionTitle(String(localized: "Artistas"))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 14) {
+                        ForEach(viewModel.artists) { artist in
+                            artistCard(artist)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func albumCard(_ album: Album) -> some View {
+        Button {
+            onSelectAlbum(album)
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                CoverArtPlaceholder(hue: album.artworkHue, caption: String(localized: "PORTADA\n\(album.title)"))
+                    .frame(width: 140, height: 140)
+                    .overlay(alignment: .topTrailing) {
+                        if viewModel.isLocked(album) {
+                            Image(systemName: "lock.fill")
+                                .font(.caption2)
+                                .foregroundStyle(.white)
+                                .padding(6)
+                                .background(Theme.shadow.opacity(0.65), in: RoundedRectangle(cornerRadius: 6))
+                                .padding(6)
+                                .accessibilityLabel(String(localized: "Bloqueado"))
+                        }
+                    }
+                    .shadow(color: Theme.shadow.opacity(0.4), radius: 9, y: 6)
+                Text(album.title)
+                    .font(.footnote.bold())
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Text(album.artistName)
+                    .font(.caption2)
+                    .foregroundStyle(Theme.tertiaryText)
+                    .lineLimit(1)
+            }
+            .frame(width: 140, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func artistCard(_ artist: Artist) -> some View {
+        Button {
+            onSelectArtist(artist)
+        } label: {
+            VStack(spacing: 6) {
+                CoverArtPlaceholder(hue: artist.artworkHue, cornerRadius: 50)
+                    .frame(width: 100, height: 100)
+                    .shadow(color: Theme.shadow.opacity(0.4), radius: 9, y: 6)
+                Text(artist.name)
+                    .font(.footnote.bold())
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(width: 100)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func quickPicks(_ tracks: [Track]) -> some View {
@@ -123,8 +226,10 @@ public struct HomeView: View {
 
 #Preview {
     HomeView(
-        viewModel: HomeViewModel(repository: SampleTrackListRepository()),
-        onSelectTrack: { _ in }
+        viewModel: HomeViewModel(repository: SampleTrackListRepository(), catalog: SampleCatalogRepository()),
+        onSelectTrack: { _ in },
+        onSelectAlbum: { _ in },
+        onSelectArtist: { _ in }
     )
     .preferredColorScheme(.dark)
 }

@@ -2,7 +2,7 @@ import Domain
 import Foundation
 import Observation
 
-/// Inicio: la lista de pistas del backend, paginada por cursor (VIBR2-1091).
+/// Inicio: álbumes y artistas (VIBR2-1150) y la lista de pistas del backend, paginada por cursor (VIBR2-1091).
 @Observable
 @MainActor
 public final class HomeViewModel {
@@ -12,17 +12,37 @@ public final class HomeViewModel {
     public private(set) var nextPageError: ContentError?
     /// Cursor de la página siguiente; `nil` cuando no hay más.
     public private(set) var nextCursor: String?
+    /// Primera página de álbumes y de artistas. Vacíos hasta que carguen o si fallan.
+    public private(set) var albums: [Album] = []
+    public private(set) var artists: [Artist] = []
+    /// Fallo de la última carga de los estantes; no afecta a la lista de pistas.
+    public private(set) var shelvesError: ContentError?
 
     private let repository: any TrackListRepository
+    private let catalog: (any CatalogRepository)?
     private let entitlements: (any EntitlementsProviding)?
     private var isLoading = false
     private var isLoadingNextPage = false
     /// Cambia con cada recarga, para descartar respuestas de una lista anterior.
     private var generation = 0
 
-    public init(repository: any TrackListRepository, entitlements: (any EntitlementsProviding)? = nil) {
+    public init(
+        repository: any TrackListRepository,
+        catalog: (any CatalogRepository)? = nil,
+        entitlements: (any EntitlementsProviding)? = nil
+    ) {
         self.repository = repository
+        self.catalog = catalog
         self.entitlements = entitlements
+    }
+
+    /// Candado de un álbum, con los derechos del usuario si se conocen.
+    public func isLocked(_ album: Album) -> Bool {
+        entitlements?.isLocked(album) ?? album.isLocked
+    }
+
+    public var shelvesErrorMessage: String? {
+        shelvesError?.catalogMessage
     }
 
     /// Candado de una pista, con los derechos del usuario si se conocen.
@@ -44,8 +64,31 @@ public final class HomeViewModel {
         await load()
     }
 
-    /// Pide la primera página y sustituye la lista.
+    /// Pide los estantes y la primera página de pistas, y sustituye lo que había.
     public func load() async {
+        async let shelves: Void = loadShelves()
+        await loadTracks()
+        await shelves
+    }
+
+    /// Álbumes y artistas se piden a la vez. Si uno falla se conserva lo que ya se veía.
+    private func loadShelves() async {
+        guard let catalog else { return }
+        shelvesError = nil
+        do {
+            async let albumPage = catalog.albums(cursor: nil)
+            async let artistPage = catalog.artists(cursor: nil)
+            let (newAlbums, newArtists) = try await (albumPage, artistPage)
+            albums = newAlbums.items
+            artists = newArtists.items
+        } catch is CancellationError {
+            return
+        } catch {
+            shelvesError = error as? ContentError ?? .unexpected
+        }
+    }
+
+    private func loadTracks() async {
         generation += 1
         let current = generation
         isLoading = true
@@ -134,6 +177,7 @@ public struct AlbumDetailContent: Sendable {
 @MainActor
 public final class AlbumDetailViewModel {
     public private(set) var state: LoadState<AlbumDetailContent> = .idle
+    public private(set) var loadError: ContentError?
 
     private let albumID: String
     private let catalog: any CatalogRepository
@@ -162,16 +206,20 @@ public final class AlbumDetailViewModel {
         entitlements?.isLocked(album) ?? album.isLocked
     }
 
+    public var loadErrorMessage: String? { loadError?.catalogMessage }
+
     public func load() async {
         state = state.reloading
+        loadError = nil
         do {
-            let album = try await catalog.album(id: albumID)
-            let tracks = try await catalog.tracks(albumID: albumID)
-            state = .loaded(AlbumDetailContent(album: album, tracks: tracks))
+            async let album = catalog.album(id: albumID)
+            async let tracks = catalog.tracks(albumID: albumID)
+            state = .loaded(AlbumDetailContent(album: try await album, tracks: try await tracks))
         } catch is CancellationError {
             return
         } catch {
-            state = .failed
+            loadError = error as? ContentError ?? .unexpected
+            if state.value == nil { state = .failed }
         }
     }
 
@@ -191,6 +239,7 @@ public struct ArtistContent: Sendable {
 @MainActor
 public final class ArtistViewModel {
     public private(set) var state: LoadState<ArtistContent> = .idle
+    public private(set) var loadError: ContentError?
 
     private let artistID: String
     private let catalog: any CatalogRepository
@@ -207,16 +256,38 @@ public final class ArtistViewModel {
         entitlements?.isLocked(album) ?? album.isLocked
     }
 
+    public var loadErrorMessage: String? { loadError?.catalogMessage }
+
     public func load() async {
         state = state.reloading
+        loadError = nil
         do {
-            let artist = try await catalog.artist(id: artistID)
-            let albums = try await catalog.albums(artistID: artistID, cursor: nil)
-            state = .loaded(ArtistContent(artist: artist, albums: albums.items))
+            async let artist = catalog.artist(id: artistID)
+            async let albums = catalog.albums(artistID: artistID, cursor: nil)
+            state = .loaded(ArtistContent(artist: try await artist, albums: try await albums.items))
         } catch is CancellationError {
             return
         } catch {
-            state = .failed
+            loadError = error as? ContentError ?? .unexpected
+            if state.value == nil { state = .failed }
+        }
+    }
+}
+
+extension ContentError {
+    /// Mensaje para las pantallas de catálogo (Inicio, artista y álbum).
+    var catalogMessage: String {
+        switch self {
+        case .offline:
+            String(localized: "No hay conexión con el servidor. Revisa tu red e inténtalo de nuevo.")
+        case .sessionExpired:
+            String(localized: "Tu sesión ha caducado. Vuelve a entrar.")
+        case .tooManyRequests:
+            String(localized: "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.")
+        case .notFound:
+            String(localized: "Este contenido ya no está disponible.")
+        case .unexpected:
+            String(localized: "No se pudo cargar el contenido.")
         }
     }
 }

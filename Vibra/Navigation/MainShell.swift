@@ -85,8 +85,14 @@ struct MainShell: View {
         switch tab {
         case .home:
             HomeView(
-                viewModel: HomeViewModel(repository: environment.tracks, entitlements: environment.entitlements),
-                onSelectTrack: { open($0) }
+                viewModel: HomeViewModel(
+                    repository: environment.tracks,
+                    catalog: environment.catalog,
+                    entitlements: environment.entitlements
+                ),
+                onSelectTrack: { open($0) },
+                onSelectAlbum: { router.push(.album(id: $0.id)) },
+                onSelectArtist: { router.push(.artist(id: $0.id)) }
             )
         case .search:
             SearchView(

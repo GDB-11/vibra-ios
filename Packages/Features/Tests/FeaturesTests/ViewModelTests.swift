@@ -145,6 +145,56 @@ struct ViewModelTests {
         #expect(viewModel.state.value?.albums.count == SampleData.albums.filter { $0.artistID == SampleData.artist.id }.count)
     }
 
+    @Test func inicioCargaAlbumesYArtistas() async {
+        let viewModel = HomeViewModel(
+            repository: StubTrackListRepository(pages: [nil: .success(firstPage)]),
+            catalog: SampleCatalogRepository()
+        )
+
+        await viewModel.load()
+
+        #expect(viewModel.albums == SampleData.albums)
+        #expect(viewModel.artists == [SampleData.artist])
+        #expect(viewModel.shelvesError == nil)
+    }
+
+    @Test func siFallaElCatalogoInicioConservaLasPistas() async {
+        let viewModel = HomeViewModel(
+            repository: StubTrackListRepository(pages: [nil: .success(firstPage)]),
+            catalog: FailingCatalogRepository(error: .offline)
+        )
+
+        await viewModel.load()
+
+        #expect(viewModel.state.value == firstPage.items)
+        #expect(viewModel.shelvesError == .offline)
+        #expect(viewModel.shelvesErrorMessage != nil)
+        #expect(viewModel.albums.isEmpty)
+    }
+
+    @Test func artistaMuestraElErrorDelServidor() async {
+        let viewModel = ArtistViewModel(artistID: "x", catalog: FailingCatalogRepository(error: .notFound))
+
+        await viewModel.load()
+
+        #expect(viewModel.state.hasFailed)
+        #expect(viewModel.loadError == .notFound)
+        #expect(viewModel.loadErrorMessage != nil)
+    }
+
+    @Test func albumMuestraElErrorDelServidor() async {
+        let viewModel = AlbumDetailViewModel(
+            albumID: "x",
+            catalog: FailingCatalogRepository(error: .sessionExpired),
+            library: SampleLibraryRepository()
+        )
+
+        await viewModel.load()
+
+        #expect(viewModel.state.hasFailed)
+        #expect(viewModel.loadError == .sessionExpired)
+    }
+
     @Test func busquedaSinResultadosQuedaVacia() async {
         let viewModel = SearchViewModel(repository: SampleSearchRepository(isEmpty: true))
         viewModel.query = "nada"
@@ -221,6 +271,17 @@ private struct StubTrackListRepository: TrackListRepository {
         guard let result = pages[cursor] else { throw ContentError.notFound }
         return try result.get()
     }
+}
+
+private struct FailingCatalogRepository: CatalogRepository {
+    let error: ContentError
+
+    func artists(cursor: String?) async throws -> Page<Artist> { throw error }
+    func artist(id: String) async throws -> Artist { throw error }
+    func albums(cursor: String?) async throws -> Page<Album> { throw error }
+    func albums(artistID: String, cursor: String?) async throws -> Page<Album> { throw error }
+    func album(id: String) async throws -> Album { throw error }
+    func tracks(albumID: String) async throws -> [Track] { throw error }
 }
 
 private struct FailingAuthRepository: AuthRepository {

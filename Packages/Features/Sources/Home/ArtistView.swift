@@ -12,7 +12,11 @@ public struct ArtistView: View {
     }
 
     public var body: some View {
-        AsyncContentView(value: viewModel.state.value, hasFailed: viewModel.state.hasFailed) {
+        AsyncContentView(
+            value: viewModel.state.value,
+            hasFailed: viewModel.state.hasFailed,
+            errorMessage: viewModel.loadErrorMessage
+        ) {
             await viewModel.load()
         } content: { content in
             ScrollView {

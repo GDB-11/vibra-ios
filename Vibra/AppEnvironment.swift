@@ -41,9 +41,11 @@ struct AppEnvironment {
             await purchases.start()
             entitlements.listen(to: await purchases.events())
         }
+        let catalog = RemoteCatalogRepository(connection: connection)
         return make(
             auth: RemoteAuthRepository(connection: connection),
-            tracks: RemoteCatalogRepository(connection: connection),
+            tracks: catalog,
+            catalog: catalog,
             streaming: RemoteStreamingRepository(connection: connection),
             billing: billing,
             entitlements: entitlements,
@@ -57,6 +59,7 @@ struct AppEnvironment {
         make(
             auth: SampleAuthRepository(),
             tracks: SampleTrackListRepository(),
+            catalog: SampleCatalogRepository(),
             streaming: SampleStreamingRepository(),
             billing: SampleBillingRepository(),
             entitlements: SampleEntitlements()
@@ -75,6 +78,7 @@ struct AppEnvironment {
     private static func make(
         auth: any AuthRepository,
         tracks: any TrackListRepository,
+        catalog: any CatalogRepository,
         streaming: any StreamingRepository,
         billing: any BillingRepository,
         entitlements: any EntitlementsProviding,
@@ -83,7 +87,7 @@ struct AppEnvironment {
         AppEnvironment(
             auth: auth,
             tracks: tracks,
-            catalog: SampleCatalogRepository(),
+            catalog: catalog,
             search: SampleSearchRepository(),
             library: SampleLibraryRepository(),
             streaming: streaming,
