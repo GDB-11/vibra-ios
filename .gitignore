@@ -17,3 +17,6 @@ build/
 *.cer
 *.mobileprovision
 .env
+
+# Resultados de scripts/run-tests.sh
+test-logs/
