@@ -43,6 +43,10 @@ public struct PaywallView: View {
 
     private func content(_ plans: [Plan]) -> some View {
         VStack(spacing: 20) {
+            if let notice = viewModel.notice {
+                NoticeBanner(notice.text, isError: notice.kind == .error) { viewModel.dismissNotice() }
+            }
+
             VStack(spacing: 8) {
                 Text(String(localized: "Elige tu plan"))
                     .font(.title.bold())
@@ -71,6 +75,7 @@ public struct PaywallView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(AeroPrimaryButtonStyle())
+            .disabled(viewModel.isPurchasing)
 
             Text(String(localized: "Pago simulado para fines educativos. Se renueva automáticamente; cancela cuando quieras."))
                 .font(.caption)
@@ -94,6 +99,7 @@ public struct PaywallView: View {
                     .padding(.vertical, 8)
             }
             .buttonStyle(.plain)
+            .disabled(viewModel.isPurchasing)
         }
     }
 

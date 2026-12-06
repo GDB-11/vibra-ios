@@ -4,7 +4,7 @@ App nativa de streaming de música (SwiftUI, Swift 6) para un curso de iOS. *Tod
 
 ## Estado actual
 
-Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, la lista de pistas de Inicio y la reproducción usan el backend. Buscar, Biblioteca, los planes y las pantallas de compra siguen con datos de ejemplo: "Me gusta", comprar y restaurar envían la intención, pero no cambian nada. El servicio de StoreKit ya registra transacciones en el backend ([detalle](#servicio-de-storekit)), pero las pantallas no lo usan todavía (VIBR2-1130). Las canciones de ejemplo no existen en el backend, así que al tocarlas se muestra un error de reproducción.
+Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, la lista de pistas de Inicio y la reproducción usan el backend. Buscar y Biblioteca siguen con datos de ejemplo ("Me gusta" envía la intención, pero no cambia nada). El muro de pago, las hojas de compra y la cuenta están conectados a StoreKit y al backend ([detalle](#compras-y-suscripción-en-pantalla)); este cambio se escribió sin poder compilarlo y está pendiente de comprobar en Xcode (VIBR2-1130). Las canciones de ejemplo no existen en el backend, así que al tocarlas se muestra un error de reproducción.
 
 El reproductor (`PlaybackService`) tiene audio en segundo plano. Todavía no hay cola, así que saltar de canción no hace nada. Si el audio falla a mitad de una pista, se avisa y al pulsar reproducir se pide otra URL y se empieza desde el principio.
 
@@ -88,7 +88,16 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 - **Cancelación:** si la renovación automática está desactivada, el periodo sigue en curso y el backend tiene la suscripción activa sin cancelar, se llama a `DELETE /v1/subscriptions/current`.
 - **Reembolsos:** no se manejan. Una transacción revocada se finaliza sin enviarla.
 
-**Prueba manual** (todavía sin pantallas de compra): requiere `Billing:DemoMode=true` en el backend y una cuenta de prueba, porque escribe datos reales. Ejecuta desde Xcode, inicia sesión y abre **Debug > StoreKit > Manage Transactions**: crea una compra, crea una suscripción y desactiva su renovación. En la consola, filtra por la categoría `StoreKit`.
+**Prueba manual:** requiere `Billing:DemoMode=true` en el backend y una cuenta de prueba, porque escribe datos reales. Ejecuta desde Xcode, inicia sesión y abre **Debug > StoreKit > Manage Transactions**: crea una compra, crea una suscripción y desactiva su renovación. En la consola, filtra por la categoría `StoreKit`.
+
+## Compras y suscripción en pantalla
+
+`StoreBillingRepository` (`Packages/Store`) implementa `BillingRepository` con `PurchaseService` (compra y restauración), `GET /v1/plans` y `GET /v1/me/purchases` (`RemoteBillingCatalogRepository`, en `Networking`), y `GET /v1/me/entitlements` y `DELETE /v1/subscriptions/current`. `EntitlementsStore` guarda los derechos de la sesión, los relee al iniciar sesión y tras comprar, restaurar o cancelar, y escucha los eventos de `PurchaseService`; las funcionalidades lo ven como `EntitlementsProviding` (en `Domain`), porque no pueden importar `Store`.
+
+- **Candados:** una pista o un álbum que el backend marca como bloqueado se abre si los derechos del usuario lo cubren. El catálogo real todavía marca todo como no bloqueado, así que el `403` de la reproducción sigue abriendo la hoja de bloqueo.
+- **Compra cancelada, pendiente de aprobación o sin registrar:** aviso informativo en la hoja; la hoja sigue abierta.
+- **Doble compra:** se detecta antes de abrir la tienda con los derechos y, si el backend responde `409 duplicate-purchase`, se avisa con "Ya tienes este contenido".
+- **Cuenta:** estado de la suscripción (activa, cancelada con acceso hasta una fecha, pago pendiente, caducada), botón "Cancelar suscripción" y lista paginada de compras (tipo, fecha y precio: el catálogo real aún no resuelve títulos).
 
 ## Widget y Live Activity
 

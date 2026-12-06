@@ -31,7 +31,7 @@ public struct AlbumDetailView: View {
                                 leading: .number(track.number),
                                 title: track.title,
                                 duration: track.durationSeconds.formattedAsTrackTime,
-                                isLocked: track.isLocked
+                                isLocked: viewModel.isLocked(track)
                             ) {
                                 onSelectTrack(track)
                             }
@@ -94,7 +94,7 @@ public struct AlbumDetailView: View {
             }
             .buttonStyle(AeroPrimaryButtonStyle())
 
-            if content.album.isLocked {
+            if viewModel.isLocked(content.album) {
                 Button {
                     onBuyAlbum(content.album)
                 } label: {

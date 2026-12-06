@@ -59,11 +59,22 @@ public protocol StoreTransactionRepository: Sendable {
     func cancelSubscription() async throws -> Entitlements
 }
 
+/// Datos de facturación que solo se leen del backend. Los fallos llegan como `BillingError`.
+public protocol BillingCatalogRepository: Sendable {
+    func plans() async throws -> [Plan]
+    /// De la compra más reciente a la más antigua.
+    func purchases(cursor: String?) async throws -> Page<PurchaseRecord>
+}
+
+/// Compras, suscripción y derechos. Los fallos llegan como `BillingError`.
 public protocol BillingRepository: Sendable {
     func entitlements() async throws -> Entitlements
     func plans() async throws -> [Plan]
-    func subscribe(toPlan id: Plan.ID) async throws
-    func purchaseTrack(id: String) async throws
-    func purchaseAlbum(id: String) async throws
-    func restorePurchases() async throws
+    func purchases(cursor: String?) async throws -> Page<PurchaseRecord>
+    func subscribe(toPlan id: Plan.ID) async throws -> BillingOutcome
+    func purchaseTrack(_ track: Track) async throws -> BillingOutcome
+    func purchaseAlbum(_ album: Album) async throws -> BillingOutcome
+    func restorePurchases() async throws -> Entitlements
+    /// La suscripción no se renovará; el acceso dura hasta el fin del periodo.
+    func cancelSubscription() async throws -> Entitlements
 }

@@ -25,11 +25,14 @@ public struct Plan: Identifiable, Hashable, Sendable {
     public let id: String
     public let interval: Interval
     public let price: Money
+    /// Identificador del producto en StoreKit.
+    public let storeProductID: String?
 
-    public init(id: String, interval: Interval, price: Money) {
+    public init(id: String, interval: Interval, price: Money, storeProductID: String? = nil) {
         self.id = id
         self.interval = interval
         self.price = price
+        self.storeProductID = storeProductID
     }
 }
 
@@ -82,5 +85,18 @@ public struct Entitlements: Hashable, Sendable {
         self.subscription = subscription
         self.purchasedTrackIDs = purchasedTrackIDs
         self.purchasedAlbumIDs = purchasedAlbumIDs
+    }
+}
+
+extension Entitlements {
+    /// Si los derechos del usuario dan acceso completo a la pista (decisión 009).
+    public func unlocks(_ track: Track) -> Bool {
+        hasActiveSubscription
+            || purchasedTrackIDs.contains(track.id)
+            || purchasedAlbumIDs.contains(track.albumID)
+    }
+
+    public func unlocks(_ album: Album) -> Bool {
+        hasActiveSubscription || purchasedAlbumIDs.contains(album.id)
     }
 }

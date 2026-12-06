@@ -20,7 +20,7 @@ public struct ArtistView: View {
                     header(content.artist)
                     VStack(spacing: 10) {
                         SectionTitle(String(localized: "Álbumes"))
-                        AlbumGrid(albums: content.albums, onSelect: onSelectAlbum)
+                        AlbumGrid(albums: content.albums, isLocked: viewModel.isLocked, onSelect: onSelectAlbum)
                     }
                 }
                 .padding(.horizontal, 20)

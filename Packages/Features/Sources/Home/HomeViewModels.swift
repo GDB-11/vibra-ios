@@ -14,13 +14,20 @@ public final class HomeViewModel {
     public private(set) var nextCursor: String?
 
     private let repository: any TrackListRepository
+    private let entitlements: (any EntitlementsProviding)?
     private var isLoading = false
     private var isLoadingNextPage = false
     /// Cambia con cada recarga, para descartar respuestas de una lista anterior.
     private var generation = 0
 
-    public init(repository: any TrackListRepository) {
+    public init(repository: any TrackListRepository, entitlements: (any EntitlementsProviding)? = nil) {
         self.repository = repository
+        self.entitlements = entitlements
+    }
+
+    /// Candado de una pista, con los derechos del usuario si se conocen.
+    public func isLocked(_ track: Track) -> Bool {
+        entitlements?.isLocked(track) ?? track.isLocked
     }
 
     public var loadErrorMessage: String? {
@@ -131,11 +138,28 @@ public final class AlbumDetailViewModel {
     private let albumID: String
     private let catalog: any CatalogRepository
     private let library: any LibraryRepository
+    private let entitlements: (any EntitlementsProviding)?
 
-    public init(albumID: String, catalog: any CatalogRepository, library: any LibraryRepository) {
+    public init(
+        albumID: String,
+        catalog: any CatalogRepository,
+        library: any LibraryRepository,
+        entitlements: (any EntitlementsProviding)? = nil
+    ) {
         self.albumID = albumID
         self.catalog = catalog
         self.library = library
+        self.entitlements = entitlements
+    }
+
+    /// Candado de una pista, con los derechos del usuario si se conocen.
+    public func isLocked(_ track: Track) -> Bool {
+        entitlements?.isLocked(track) ?? track.isLocked
+    }
+
+    /// Candado de un álbum, con los derechos del usuario si se conocen.
+    public func isLocked(_ album: Album) -> Bool {
+        entitlements?.isLocked(album) ?? album.isLocked
     }
 
     public func load() async {
@@ -170,10 +194,17 @@ public final class ArtistViewModel {
 
     private let artistID: String
     private let catalog: any CatalogRepository
+    private let entitlements: (any EntitlementsProviding)?
 
-    public init(artistID: String, catalog: any CatalogRepository) {
+    public init(artistID: String, catalog: any CatalogRepository, entitlements: (any EntitlementsProviding)? = nil) {
         self.artistID = artistID
         self.catalog = catalog
+        self.entitlements = entitlements
+    }
+
+    /// Candado de un álbum, con los derechos del usuario si se conocen.
+    public func isLocked(_ album: Album) -> Bool {
+        entitlements?.isLocked(album) ?? album.isLocked
     }
 
     public func load() async {

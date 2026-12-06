@@ -10,9 +10,16 @@ public final class SearchViewModel {
     public private(set) var searchedQuery = ""
 
     private let repository: any SearchRepository
+    private let entitlements: (any EntitlementsProviding)?
 
-    public init(repository: any SearchRepository) {
+    public init(repository: any SearchRepository, entitlements: (any EntitlementsProviding)? = nil) {
         self.repository = repository
+        self.entitlements = entitlements
+    }
+
+    /// Candado de una pista, con los derechos del usuario si se conocen.
+    public func isLocked(_ track: Track) -> Bool {
+        entitlements?.isLocked(track) ?? track.isLocked
     }
 
     public func search() async {

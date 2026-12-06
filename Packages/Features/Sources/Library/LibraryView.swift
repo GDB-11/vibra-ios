@@ -97,7 +97,7 @@ public struct LibraryView: View {
                 leading: .artwork(hue: track.artworkHue),
                 title: track.title,
                 subtitle: track.albumTitle,
-                isLocked: track.isLocked
+                isLocked: viewModel.isLocked(track)
             ) {
                 onSelectTrack(track)
             }

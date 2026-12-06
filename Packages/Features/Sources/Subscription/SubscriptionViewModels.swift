@@ -2,6 +2,44 @@ import Domain
 import Foundation
 import Observation
 
+/// Ejecuta una compra, avisa de su resultado y evita que se lance dos veces a la vez.
+@Observable
+@MainActor
+final class PurchaseRunner {
+    var isBusy = false
+    var notice: BillingNotice?
+
+    private let entitlements: (any EntitlementsProviding)?
+
+    init(entitlements: (any EntitlementsProviding)?) {
+        self.entitlements = entitlements
+    }
+
+    /// Devuelve `true` si la compra terminó y la pantalla puede cerrarse.
+    func run(_ purchase: () async throws -> BillingOutcome) async -> Bool {
+        guard !isBusy else { return false }
+        isBusy = true
+        notice = nil
+        defer { isBusy = false }
+        do {
+            let outcome = try await purchase()
+            notice = BillingNotice(outcome: outcome)
+            if outcome != .cancelled { await entitlements?.refresh() }
+            return outcome == .completed
+        } catch is CancellationError {
+            return false
+        } catch let error as BillingError {
+            notice = BillingNotice(error: error)
+            // Con «ya lo tienes» los derechos locales estaban desfasados.
+            if error == .alreadyOwned { await entitlements?.refresh() }
+            return false
+        } catch {
+            notice = BillingNotice(error: .unexpected)
+            return false
+        }
+    }
+}
+
 @Observable
 @MainActor
 public final class LockedContentViewModel {
@@ -10,12 +48,24 @@ public final class LockedContentViewModel {
     public let hasPreview: Bool
 
     private let billing: any BillingRepository
+    private let runner: PurchaseRunner
 
-    public init(track: Track, hasPreview: Bool = true, billing: any BillingRepository) {
+    public init(
+        track: Track,
+        hasPreview: Bool = true,
+        billing: any BillingRepository,
+        entitlements: (any EntitlementsProviding)? = nil
+    ) {
         self.track = track
         self.hasPreview = hasPreview
         self.billing = billing
+        runner = PurchaseRunner(entitlements: entitlements)
     }
+
+    public var notice: BillingNotice? { runner.notice }
+    public var isPurchasing: Bool { runner.isBusy }
+
+    public func dismissNotice() { runner.notice = nil }
 
     public var explanation: String {
         if hasPreview {
@@ -27,13 +77,7 @@ public final class LockedContentViewModel {
 
     /// Devuelve `true` si la hoja puede cerrarse.
     public func buyTrack() async -> Bool {
-        do {
-            try await billing.purchaseTrack(id: track.id)
-            return true
-        } catch {
-            // Falta mostrar el error cuando exista la compra real con StoreKit.
-            return false
-        }
+        await runner.run { try await billing.purchaseTrack(track) }
     }
 }
 
@@ -43,21 +87,22 @@ public final class AlbumPurchaseViewModel {
     public let album: Album
 
     private let billing: any BillingRepository
+    private let runner: PurchaseRunner
 
-    public init(album: Album, billing: any BillingRepository) {
+    public init(album: Album, billing: any BillingRepository, entitlements: (any EntitlementsProviding)? = nil) {
         self.album = album
         self.billing = billing
+        runner = PurchaseRunner(entitlements: entitlements)
     }
+
+    public var notice: BillingNotice? { runner.notice }
+    public var isPurchasing: Bool { runner.isBusy }
+
+    public func dismissNotice() { runner.notice = nil }
 
     /// Devuelve `true` si la hoja puede cerrarse.
     public func buyAlbum() async -> Bool {
-        do {
-            try await billing.purchaseAlbum(id: album.id)
-            return true
-        } catch {
-            // Falta mostrar el error cuando exista la compra real con StoreKit.
-            return false
-        }
+        await runner.run { try await billing.purchaseAlbum(album) }
     }
 }
 
@@ -68,10 +113,19 @@ public final class PaywallViewModel {
     public private(set) var state: LoadState<[Plan]> = .idle
 
     private let billing: any BillingRepository
+    private let entitlements: (any EntitlementsProviding)?
+    private let runner: PurchaseRunner
 
-    public init(billing: any BillingRepository) {
+    public init(billing: any BillingRepository, entitlements: (any EntitlementsProviding)? = nil) {
         self.billing = billing
+        self.entitlements = entitlements
+        runner = PurchaseRunner(entitlements: entitlements)
     }
+
+    public var notice: BillingNotice? { runner.notice }
+    public var isPurchasing: Bool { runner.isBusy }
+
+    public func dismissNotice() { runner.notice = nil }
 
     public func load() async {
         state = state.reloading
@@ -99,17 +153,29 @@ public final class PaywallViewModel {
     /// Devuelve `true` si el muro de pago puede cerrarse.
     public func subscribe() async -> Bool {
         guard let plan = state.value?.first(where: { $0.interval == selectedPlan }) else { return false }
-        do {
-            try await billing.subscribe(toPlan: plan.id)
-            return true
-        } catch {
-            // Falta mostrar el error cuando exista la compra real con StoreKit.
-            return false
-        }
+        return await runner.run { try await billing.subscribe(toPlan: plan.id) }
     }
 
     public func restorePurchases() async {
-        // Con datos de ejemplo no cambia nada. Falta mostrar el resultado con StoreKit.
-        try? await billing.restorePurchases()
+        guard !runner.isBusy else { return }
+        runner.isBusy = true
+        runner.notice = nil
+        defer { runner.isBusy = false }
+        do {
+            let restored = try await billing.restorePurchases()
+            await entitlements?.refresh()
+            let hasAnything = restored.hasActiveSubscription
+                || !restored.purchasedTrackIDs.isEmpty
+                || !restored.purchasedAlbumIDs.isEmpty
+            runner.notice = .info(hasAnything
+                ? String(localized: "Compras restauradas.")
+                : String(localized: "No hay compras que restaurar."))
+        } catch is CancellationError {
+            return
+        } catch let error as BillingError {
+            runner.notice = BillingNotice(error: error)
+        } catch {
+            runner.notice = BillingNotice(error: .unexpected)
+        }
     }
 }

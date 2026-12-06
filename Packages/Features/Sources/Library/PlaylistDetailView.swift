@@ -48,7 +48,7 @@ public struct PlaylistDetailView: View {
                                 title: track.title,
                                 subtitle: track.albumTitle,
                                 duration: track.durationSeconds.formattedAsTrackTime,
-                                isLocked: track.isLocked
+                                isLocked: viewModel.isLocked(track)
                             ) {
                                 onSelectTrack(track)
                             }

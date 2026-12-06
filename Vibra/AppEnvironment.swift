@@ -16,32 +16,50 @@ struct AppEnvironment {
     let library: any LibraryRepository
     let streaming: any StreamingRepository
     let billing: any BillingRepository
+    /// Derechos del usuario que pintan los candados y la insignia.
+    let entitlements: any EntitlementsProviding
     let playback: any PlaybackControlling
     /// Compras con StoreKit. `nil` en las vistas previas.
     let purchases: PurchaseService?
 
     /// La app: cuentas, lista de pistas, reproducción y registro de compras contra el backend;
     /// el resto todavía usa datos de ejemplo.
+    @MainActor
     static func live() -> AppEnvironment {
         // Una sola conexión, para que todos compartan la renovación de la sesión.
         let connection = APIConnection(baseURL: apiBaseURL())
-        let purchases = PurchaseService(repository: RemoteStoreTransactionRepository(connection: connection))
-        // Escucha `Transaction.updates` desde el arranque (VIBR2-1126).
-        Task { await purchases.start() }
+        let transactions = RemoteStoreTransactionRepository(connection: connection)
+        let purchases = PurchaseService(repository: transactions)
+        let entitlements = EntitlementsStore(repository: transactions)
+        let billing = StoreBillingRepository(
+            purchases: purchases,
+            transactions: transactions,
+            catalog: RemoteBillingCatalogRepository(connection: connection)
+        )
+        Task {
+            // Escucha `Transaction.updates` desde el arranque (VIBR2-1126).
+            await purchases.start()
+            entitlements.listen(to: await purchases.events())
+        }
         return make(
             auth: RemoteAuthRepository(connection: connection),
             tracks: RemoteCatalogRepository(connection: connection),
             streaming: RemoteStreamingRepository(connection: connection),
+            billing: billing,
+            entitlements: entitlements,
             purchases: purchases
         )
     }
 
     /// Sin red, para las vistas previas.
+    @MainActor
     static func sample() -> AppEnvironment {
         make(
             auth: SampleAuthRepository(),
             tracks: SampleTrackListRepository(),
-            streaming: SampleStreamingRepository()
+            streaming: SampleStreamingRepository(),
+            billing: SampleBillingRepository(),
+            entitlements: SampleEntitlements()
         )
     }
 
@@ -53,10 +71,13 @@ struct AppEnvironment {
         return url
     }
 
+    @MainActor
     private static func make(
         auth: any AuthRepository,
         tracks: any TrackListRepository,
         streaming: any StreamingRepository,
+        billing: any BillingRepository,
+        entitlements: any EntitlementsProviding,
         purchases: PurchaseService? = nil
     ) -> AppEnvironment {
         AppEnvironment(
@@ -66,7 +87,8 @@ struct AppEnvironment {
             search: SampleSearchRepository(),
             library: SampleLibraryRepository(),
             streaming: streaming,
-            billing: SampleBillingRepository(),
+            billing: billing,
+            entitlements: entitlements,
             playback: PlaybackService(streaming: streaming),
             purchases: purchases
         )

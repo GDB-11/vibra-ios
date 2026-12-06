@@ -49,11 +49,13 @@ actor FakeRepository: StoreTransactionRepository {
     private var current = Entitlements(hasActiveSubscription: false)
     private var account = currentUser
     private var cancelFailure: StoreTransactionError?
+    private var readFailure: StoreTransactionError?
 
     func fail(with errors: StoreTransactionError...) { failures = errors }
     func setEntitlements(_ entitlements: Entitlements) { current = entitlements }
     func setAccount(_ id: String) { account = id }
     func failCancellation(with error: StoreTransactionError) { cancelFailure = error }
+    func failReads(with error: StoreTransactionError?) { readFailure = error }
 
     func accountID() async throws -> String { account }
 
@@ -65,6 +67,7 @@ actor FakeRepository: StoreTransactionRepository {
 
     func entitlements() async throws -> Entitlements {
         entitlementReads += 1
+        if let readFailure { throw readFailure }
         return current
     }
 
@@ -136,5 +139,32 @@ func makeService(
         gateway: gateway,
         ledger: IdempotencyLedger(fileURL: ledgerURL),
         sleep: { _ in try await Task.sleep(for: .seconds(3_600)) }
+    )
+}
+
+actor FakeBillingCatalog: BillingCatalogRepository {
+    var catalogPlans: [Plan] = [
+        Plan(id: "plan-monthly", interval: .monthly, price: Money(cents: 999, currencyCode: "USD"),
+             storeProductID: "vibra.plan.monthly"),
+        Plan(id: "plan-no-product", interval: .annual, price: Money(cents: 8999, currencyCode: "USD"))
+    ]
+
+    func plans() async throws -> [Plan] { catalogPlans }
+    func purchases(cursor: String?) async throws -> Page<PurchaseRecord> { Page(items: []) }
+}
+
+func sampleTrack(id: String = "track-1", albumID: String = "album-1", productID: String? = "vibra.track.1") -> Track {
+    Track(
+        id: id, title: "Song", albumID: albumID, albumTitle: "Album", artistName: "Artist", number: 1,
+        durationSeconds: 200, price: Money(cents: 199, currencyCode: "USD"), storeProductID: productID,
+        isLocked: true, artworkHue: 10
+    )
+}
+
+func sampleAlbum(id: String = "album-1", productID: String? = "vibra.album.1") -> Album {
+    Album(
+        id: id, title: "Album", artistID: "artist", artistName: "Artist", year: 2020, trackCount: 10,
+        price: Money(cents: 1299, currencyCode: "USD"), storeProductID: productID, isLocked: true,
+        artworkHue: 10
     )
 }

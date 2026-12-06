@@ -13,8 +13,6 @@ struct MainShell: View {
     let environment: AppEnvironment
     @Bindable var router: AppRouter
 
-    @State private var hasActiveSubscription = false
-
     var body: some View {
         VStack(spacing: 0) {
             TabView(selection: $router.selectedTab) {
@@ -38,11 +36,6 @@ struct MainShell: View {
         }
         .onChange(of: environment.playback.issue) { _, issue in
             showLockSheet(for: issue)
-        }
-        .task {
-            // Si falla, la insignia se queda en "Gratis".
-            let entitlements = try? await environment.billing.entitlements()
-            hasActiveSubscription = entitlements?.hasActiveSubscription ?? false
         }
     }
 
@@ -78,7 +71,7 @@ struct MainShell: View {
             Button {
                 router.present(.paywall)
             } label: {
-                AeroBadge(hasActiveSubscription ? String(localized: "Premium") : String(localized: "Gratis"))
+                AeroBadge(environment.entitlements.entitlements?.hasActiveSubscription == true ? String(localized: "Premium") : String(localized: "Gratis"))
             }
             .buttonStyle(.plain)
             .accessibilityHint(String(localized: "Muestra los planes"))
@@ -92,23 +85,27 @@ struct MainShell: View {
         switch tab {
         case .home:
             HomeView(
-                viewModel: HomeViewModel(repository: environment.tracks),
+                viewModel: HomeViewModel(repository: environment.tracks, entitlements: environment.entitlements),
                 onSelectTrack: { open($0) }
             )
         case .search:
             SearchView(
-                viewModel: SearchViewModel(repository: environment.search),
+                viewModel: SearchViewModel(repository: environment.search, entitlements: environment.entitlements),
                 onSelectTrack: { open($0) }
             )
         case .library:
             LibraryView(
-                viewModel: LibraryViewModel(repository: environment.library),
+                viewModel: LibraryViewModel(repository: environment.library, entitlements: environment.entitlements),
                 onSelectPlaylist: { router.push(.playlist(id: $0.id)) },
                 onSelectTrack: { open($0) }
             )
         case .account:
             AccountView(
-                viewModel: AccountViewModel(auth: environment.auth, billing: environment.billing),
+                viewModel: AccountViewModel(
+                    auth: environment.auth,
+                    billing: environment.billing,
+                    entitlements: environment.entitlements
+                ),
                 onOpenSubscription: { router.present(.paywall) },
                 onSignOut: {
                     environment.playback.stop()
@@ -126,19 +123,24 @@ struct MainShell: View {
                 viewModel: AlbumDetailViewModel(
                     albumID: id,
                     catalog: environment.catalog,
-                    library: environment.library
+                    library: environment.library,
+                    entitlements: environment.entitlements
                 ),
                 onSelectTrack: { open($0) },
                 onBuyAlbum: { router.sheet = .albumPurchase($0) }
             )
         case .artist(let id):
             ArtistView(
-                viewModel: ArtistViewModel(artistID: id, catalog: environment.catalog),
+                viewModel: ArtistViewModel(artistID: id, catalog: environment.catalog, entitlements: environment.entitlements),
                 onSelectAlbum: { router.push(.album(id: $0.id)) }
             )
         case .playlist(let id):
             PlaylistDetailView(
-                viewModel: PlaylistDetailViewModel(playlistID: id, repository: environment.library),
+                viewModel: PlaylistDetailViewModel(
+                    playlistID: id,
+                    repository: environment.library,
+                    entitlements: environment.entitlements
+                ),
                 onSelectTrack: { open($0) }
             )
         }
@@ -190,7 +192,11 @@ struct MainShell: View {
                 lockedContent(for: track, hasPreview: hasPreview)
             case .albumPurchase(let album):
                 AlbumPurchaseView(
-                    viewModel: AlbumPurchaseViewModel(album: album, billing: environment.billing),
+                    viewModel: AlbumPurchaseViewModel(
+                        album: album,
+                        billing: environment.billing,
+                        entitlements: environment.entitlements
+                    ),
                     onSubscribe: { router.present(.paywall) },
                     onClose: { router.sheet = nil }
                 )
@@ -209,7 +215,12 @@ struct MainShell: View {
 
     private func lockedContent(for track: Track, hasPreview: Bool) -> some View {
         LockedContentView(
-            viewModel: LockedContentViewModel(track: track, hasPreview: hasPreview, billing: environment.billing),
+            viewModel: LockedContentViewModel(
+                track: track,
+                hasPreview: hasPreview,
+                billing: environment.billing,
+                entitlements: environment.entitlements
+            ),
             onPlayPreview: {
                 environment.playback.play(track, isPreview: true)
                 router.present(.player)
@@ -229,7 +240,7 @@ struct MainShell: View {
             )
         case .paywall:
             PaywallView(
-                viewModel: PaywallViewModel(billing: environment.billing),
+                viewModel: PaywallViewModel(billing: environment.billing, entitlements: environment.entitlements),
                 onClose: { router.cover = nil }
             )
         }

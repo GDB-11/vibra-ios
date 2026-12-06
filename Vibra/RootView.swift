@@ -55,8 +55,10 @@ struct RootView: View {
     private func updatePurchaseSession() async {
         if router.phase == .main {
             await environment.purchases?.sessionStarted()
+            await environment.entitlements.refresh()
         } else {
             await environment.purchases?.sessionEnded()
+            environment.entitlements.clear()
         }
     }
 
