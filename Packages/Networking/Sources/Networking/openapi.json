@@ -1487,7 +1487,8 @@
         "enum": [
           "Monthly",
           "Annual"
-        ]
+        ],
+        "type": "string"
       },
       "PlanListResponse": {
         "required": [
@@ -1719,7 +1720,8 @@
           "Canceled",
           "PastDue",
           "Expired"
-        ]
+        ],
+        "type": "string"
       },
       "TrackAlbum": {
         "required": [

@@ -151,7 +151,7 @@ xcodebuild -scheme Store -destination 'platform=iOS Simulator,name=<simulador>' 
 ./scripts/sync-contract.sh   # requiere vibra-contracts junto a este repositorio
 ```
 
-La copia actual corresponde a la entrada v0.8.1 del `CHANGELOG.md` de `vibra-contracts`. Antes de sincronizar, revisa ese registro: una respuesta nueva obliga a actualizar los `switch` sobre el cliente generado.
+La copia actual corresponde a la entrada v0.8.2 del `CHANGELOG.md` de `vibra-contracts`. Antes de sincronizar, revisa ese registro: una respuesta nueva obliga a actualizar los `switch` sobre el cliente generado.
 
 De sus operaciones, la app usa `register`, `login`, `refreshSession`, `getCurrentUser`, `listTracks`, `getTrackStream` (con el `403` y su `previewUrl`), `registerStoreKitTransaction`, `getEntitlements` y `cancelSubscription`. Artistas, álbumes y planes están en el contrato, pero todavía no se han integrado.
 
