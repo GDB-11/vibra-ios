@@ -36,7 +36,7 @@ public struct SearchView: View {
                                 leading: .artwork(hue: track.artworkHue),
                                 title: track.title,
                                 subtitle: "\(track.artistName) · \(track.albumTitle)",
-                                isLocked: track.isLocked
+                                isLocked: viewModel.isLocked(track)
                             ) {
                                 onSelectTrack(track)
                             }

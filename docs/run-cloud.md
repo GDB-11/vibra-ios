@@ -94,7 +94,7 @@ Para oír pistas completas la cuenta necesita un derecho (ver el README de `vibr
 3. Con el derecho: una pista completa, de principio a fin.
 4. Ir a la pantalla de inicio y bloquear: audio en segundo plano y controles.
 
-Buscar y Biblioteca usan datos de ejemplo y las compras no están implementadas.
+Buscar y Biblioteca usan datos de ejemplo. Las compras con StoreKit no se pueden probar aquí: Run.cloud no carga `Vibra.storekit`.
 
 Al terminar, desactiva el modo demo en el servidor (decisión 010).
 

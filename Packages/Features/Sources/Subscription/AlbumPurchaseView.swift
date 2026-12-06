@@ -21,6 +21,10 @@ public struct AlbumPurchaseView: View {
     public var body: some View {
         ScrollView {
             VStack(spacing: 10) {
+                if let notice = viewModel.notice {
+                    NoticeBanner(notice.text, isError: notice.kind == .error) { viewModel.dismissNotice() }
+                }
+
                 header
 
                 Button {
@@ -34,6 +38,7 @@ public struct AlbumPurchaseView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(AeroPrimaryButtonStyle())
+                .disabled(viewModel.isPurchasing)
 
                 caption(String(localized: "Pago único. El álbum es tuyo para siempre, con o sin suscripción."))
 
@@ -51,6 +56,7 @@ public struct AlbumPurchaseView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(AeroSecondaryButtonStyle())
+                .disabled(viewModel.isPurchasing)
 
                 caption(String(localized: "Todo el catálogo mientras tu suscripción esté activa."))
 

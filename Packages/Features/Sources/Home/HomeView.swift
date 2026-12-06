@@ -85,7 +85,7 @@ public struct HomeView: View {
                     title: track.title,
                     subtitle: track.artistName,
                     duration: track.durationSeconds.formattedAsTrackTime,
-                    isLocked: track.isLocked
+                    isLocked: viewModel.isLocked(track)
                 ) {
                     onSelectTrack(track)
                 }

@@ -105,6 +105,73 @@
         }
       }
     },
+    "/v1/me/purchases": {
+      "get": {
+        "tags": [
+          "Purchases"
+        ],
+        "operationId": "listPurchases",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfPurchaseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/storekit/transactions": {
       "post": {
         "tags": [
@@ -1462,6 +1529,27 @@
           }
         }
       },
+      "PageOfPurchaseResponse": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseResponse"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "PageOfTrackResponse": {
         "required": [
           "items",
@@ -1609,6 +1697,48 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "PurchaseItemType": {
+        "enum": [
+          "Track",
+          "Album"
+        ],
+        "type": "string"
+      },
+      "PurchaseResponse": {
+        "required": [
+          "purchaseId",
+          "itemType",
+          "itemId",
+          "priceCents",
+          "currency",
+          "purchasedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "purchaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemType": {
+            "$ref": "#/components/schemas/PurchaseItemType"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "priceCents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "purchasedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -1892,6 +2022,9 @@
     },
     {
       "name": "Plans"
+    },
+    {
+      "name": "Purchases"
     },
     {
       "name": "StoreKitTransactions"

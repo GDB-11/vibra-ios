@@ -24,6 +24,10 @@ public struct LockedContentView: View {
     public var body: some View {
         ScrollView {
             VStack(spacing: 10) {
+                if let notice = viewModel.notice {
+                    NoticeBanner(notice.text, isError: notice.kind == .error) { viewModel.dismissNotice() }
+                }
+
                 Image(systemName: "lock.fill")
                     .font(.system(size: 54))
                     .foregroundStyle(Theme.orb)
@@ -54,6 +58,7 @@ public struct LockedContentView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(AeroPrimaryButtonStyle())
+                .disabled(viewModel.isPurchasing)
 
                 Button {
                     Task {
@@ -66,6 +71,7 @@ public struct LockedContentView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(AeroSecondaryButtonStyle())
+                .disabled(viewModel.isPurchasing)
 
                 Button(String(localized: "Cancelar"), action: onClose)
                     .font(.footnote)
