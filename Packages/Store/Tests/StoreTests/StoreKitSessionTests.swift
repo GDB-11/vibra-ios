@@ -6,8 +6,10 @@ import Testing
 @testable import Store
 
 /// Pruebas contra la tienda local de StoreKit con `Vibra.storekit` (VIBR2-1129).
-/// Pueden fallar si el entorno no admite `SKTestSession` en un paquete sin app anfitriona.
-@Suite(.serialized)
+/// Desactivadas: `SKTestSession` falla en este paquete (`SKInternalErrorDomain Code=3`, `.notEntitled`)
+/// porque el paquete de pruebas no tiene app anfitriona. Quita `.disabled` al moverlas a un destino
+/// de pruebas con anfitrión.
+@Suite(.serialized, .disabled("SKTestSession no funciona sin app anfitriona (VIBR2-1129)"))
 struct StoreKitSessionTests {
     private let trackIDs = ["vibra.track.the_new_abnormal.01", "vibra.track.the_new_abnormal.02"]
 

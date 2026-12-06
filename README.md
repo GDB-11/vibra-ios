@@ -138,7 +138,7 @@ cd Packages/Networking
 xcodebuild -scheme Networking -destination 'platform=iOS Simulator,name=<simulador>' -skipPackagePluginValidation test
 ```
 
-`StoreTests` cubre el servicio de compras con dobles y revisa `Vibra.storekit`. `StoreKitSessionTests` usa además la tienda local con `SKTestSession`; si el entorno no lo admite, exclúyela con `-skip-testing:StoreTests/StoreKitSessionTests`:
+`StoreTests` cubre el servicio de compras con dobles y revisa `Vibra.storekit`. `StoreKitSessionTests` (la tienda local con `SKTestSession`) está **desactivada**: falla en el paquete porque no hay app anfitriona (`SKInternalErrorDomain Code=3`, `.notEntitled`). Las pruebas con StoreKit real se hacen a mano desde Xcode (Debug > StoreKit > Manage Transactions). Para reactivarlas, quita `.disabled` del `@Suite` cuando existan en un destino de pruebas con anfitrión:
 
 ```bash
 cd Packages/Store
