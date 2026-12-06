@@ -161,7 +161,7 @@ private extension Album {
             title: album.title,
             artistID: album.artist.id,
             artistName: album.artist.name,
-            year: Self.year(of: album.releaseDate.date),
+            year: Self.year(of: album.releaseDate),
             trackCount: Int(album.trackCount),
             price: Money(cents: Int(album.priceCents), currencyCode: album.currency),
             storeProductID: album.storeProductId,
@@ -170,11 +170,9 @@ private extension Album {
         )
     }
 
-    /// `releaseDate` es una fecha sin hora (UTC): el año no debe depender de la zona del dispositivo.
-    static func year(of date: Date) -> Int {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        return calendar.component(.year, from: date)
+    /// `releaseDate` llega como `yyyy-MM-dd`; el año se lee del texto para no depender de zonas horarias.
+    static func year(of releaseDate: String) -> Int {
+        Int(releaseDate.prefix(4)) ?? 0
     }
 }
 
