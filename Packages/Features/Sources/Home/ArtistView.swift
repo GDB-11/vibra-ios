@@ -17,7 +17,7 @@ public struct ArtistView: View {
         } content: { content in
             ScrollView {
                 VStack(spacing: 22) {
-                    header(content.artist)
+                    header(content.artist, albumCount: content.albums.count)
                     VStack(spacing: 10) {
                         SectionTitle(String(localized: "Álbumes"))
                         AlbumGrid(albums: content.albums, isLocked: viewModel.isLocked, onSelect: onSelectAlbum)
@@ -34,7 +34,7 @@ public struct ArtistView: View {
         .task { await viewModel.load() }
     }
 
-    private func header(_ artist: Artist) -> some View {
+    private func header(_ artist: Artist, albumCount: Int) -> some View {
         VStack(spacing: 12) {
             CoverArtPlaceholder(hue: artist.artworkHue, cornerRadius: 70)
                 .frame(width: 140, height: 140)
@@ -43,7 +43,7 @@ public struct ArtistView: View {
                 Text(artist.name)
                     .font(.title.bold())
                     .foregroundStyle(.white)
-                Text(String(localized: "\(artist.albumCount) álbumes · \(artist.genre), \(artist.origin)"))
+                Text(String(localized: "\(albumCount) álbumes"))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondaryText)
             }

@@ -12,9 +12,6 @@ public enum SampleData {
     public static let artist = Artist(
         id: "strokes",
         name: "The Strokes",
-        genre: "Rock indie",
-        origin: "Nueva York",
-        albumCount: 6,
         artworkHue: 205
     )
 

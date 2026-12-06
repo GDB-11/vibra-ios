@@ -19,8 +19,9 @@ public protocol TrackListRepository: Sendable {
     func tracks(cursor: String?) async throws -> Page<Track>
 }
 
+/// Artistas, álbumes y las pistas de un álbum. Los fallos llegan como `ContentError`.
 public protocol CatalogRepository: Sendable {
-    func featuredArtist() async throws -> Artist
+    func artists(cursor: String?) async throws -> Page<Artist>
     func artist(id: String) async throws -> Artist
     func albums(cursor: String?) async throws -> Page<Album>
     func albums(artistID: String, cursor: String?) async throws -> Page<Album>
