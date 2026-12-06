@@ -94,6 +94,7 @@ private final class SpyEntitlements: EntitlementsProviding {
     init(_ entitlements: Entitlements? = nil) { self.entitlements = entitlements }
 
     func refresh() async { refreshes += 1 }
+    func clear() { entitlements = nil }
 }
 
 private let subscriptionCases: [(SubscriptionState.Status, Bool, String)] = [

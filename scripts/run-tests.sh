@@ -37,19 +37,23 @@ record() { # nombre código
 }
 
 for package in "${packages[@]}"; do
-  echo "== $package =="
+  # Un paquete sin pruebas (p. ej. Domain) no tiene acción de prueba: solo se compila.
+  action=test
+  [[ -d "$root/Packages/$package/Tests" ]] || action=build
+  echo "== $package ($action) =="
   (cd "$root/Packages/$package" && xcodebuild \
     -scheme "$package" -destination "$destination" \
-    -skipPackagePluginValidation -skipMacroValidation test) > "$out/$package.log" 2>&1
-  record "$package" $?
+    -skipPackagePluginValidation -skipMacroValidation "$action") > "$out/$package.log" 2>&1
+  record "$package ($action)" $?
 done
 
 if [[ "$run_app" == true ]]; then
-  echo "== App =="
+  # El esquema Vibra no tiene acción de prueba: solo se compila.
+  echo "== App (build) =="
   (cd "$root" && xcodebuild \
     -scheme Vibra -destination "$destination" \
-    -skipPackagePluginValidation -skipMacroValidation test) > "$out/App.log" 2>&1
-  record "App (compilación y pruebas)" $?
+    -skipPackagePluginValidation -skipMacroValidation build) > "$out/App.log" 2>&1
+  record "App (build)" $?
 fi
 
 # Solo lo importante, para no tener que enviar los registros completos.
