@@ -23,7 +23,9 @@ public struct SampleAuthRepository: AuthRepository {
 public struct SampleCatalogRepository: CatalogRepository {
     public init() {}
 
-    public func featuredArtist() async throws -> Artist { SampleData.artist }
+    public func artists(cursor: String?) async throws -> Page<Artist> {
+        Page(items: [SampleData.artist])
+    }
 
     public func artist(id: String) async throws -> Artist {
         guard id == SampleData.artist.id else { throw SampleNotFoundError() }

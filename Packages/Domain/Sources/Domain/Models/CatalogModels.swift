@@ -19,18 +19,12 @@ public struct Money: Hashable, Sendable {
 public struct Artist: Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String
-    public let genre: String
-    public let origin: String
-    public let albumCount: Int
     /// Tono (0–359) de la portada provisional mientras no haya imágenes reales.
     public let artworkHue: Int
 
-    public init(id: String, name: String, genre: String, origin: String, albumCount: Int, artworkHue: Int) {
+    public init(id: String, name: String, artworkHue: Int) {
         self.id = id
         self.name = name
-        self.genre = genre
-        self.origin = origin
-        self.albumCount = albumCount
         self.artworkHue = artworkHue
     }
 }

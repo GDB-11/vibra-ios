@@ -142,7 +142,7 @@ struct ViewModelTests {
 
         await viewModel.load()
 
-        #expect(viewModel.state.value?.albums.count == SampleData.artist.albumCount)
+        #expect(viewModel.state.value?.albums.count == SampleData.albums.filter { $0.artistID == SampleData.artist.id }.count)
     }
 
     @Test func busquedaSinResultadosQuedaVacia() async {

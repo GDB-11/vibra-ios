@@ -123,6 +123,114 @@ struct RemoteCatalogRepositoryTests {
     }
 }
 
+private let artistID = "33333333-3333-4333-8333-333333333333"
+private let albumID = "22222222-2222-4222-8222-222222222222"
+
+private let artistJSON = #"{ "id": "\#(artistID)", "name": "Uno" }"#
+
+private let albumJSON = """
+{
+  "id": "\(albumID)",
+  "title": "Álbum",
+  "artist": \(artistJSON),
+  "releaseDate": "2001-12-31",
+  "trackCount": 11,
+  "priceCents": 1990,
+  "currency": "PEN",
+  "storeProductId": "album.uno",
+  "cover": null
+}
+"""
+
+struct RemoteCatalogArtistsAndAlbumsTests {
+    private func makeRepository(_ responses: [String: StubResponse]) throws -> (RemoteCatalogRepository, ContentTransport) {
+        let transport = ContentTransport(responses)
+        return (RemoteCatalogRepository(connection: try makeConnection(transport)), transport)
+    }
+
+    @Test func traduceLaPaginaDeArtistas() async throws {
+        let (repository, transport) = try makeRepository([
+            "listArtists": StubResponse(status: 200, body: #"{ "items": [\#(artistJSON)], "nextCursor": "siguiente" }"#)
+        ])
+
+        let page = try await repository.artists(cursor: "anterior")
+
+        let artist = try #require(page.items.first)
+        #expect(artist.id == artistID)
+        #expect(artist.name == "Uno")
+        #expect(page.nextCursor == "siguiente")
+        let path = try #require(transport.paths.first)
+        #expect(path.contains("limit=20"))
+        #expect(path.contains("cursor=anterior"))
+    }
+
+    @Test func traduceUnAlbum() async throws {
+        let (repository, _) = try makeRepository(["getAlbum": StubResponse(status: 200, body: albumJSON)])
+
+        let album = try await repository.album(id: albumID)
+
+        #expect(album.id == albumID)
+        #expect(album.artistID == artistID)
+        #expect(album.artistName == "Uno")
+        // Un año calculado en la zona del dispositivo daría 2002 en zonas al este de UTC.
+        #expect(album.year == 2001)
+        #expect(album.trackCount == 11)
+        #expect(album.price == Money(cents: 1990, currencyCode: "PEN"))
+        #expect(album.storeProductID == "album.uno")
+        #expect(!album.isLocked)
+    }
+
+    @Test func pideLosAlbumesDeUnArtista() async throws {
+        let (repository, transport) = try makeRepository([
+            "listArtistAlbums": StubResponse(status: 200, body: #"{ "items": [\#(albumJSON)], "nextCursor": null }"#)
+        ])
+
+        let page = try await repository.albums(artistID: artistID, cursor: nil)
+
+        #expect(page.items.count == 1)
+        #expect(page.nextCursor == nil)
+        let path = try #require(transport.paths.first)
+        #expect(path.contains(artistID))
+    }
+
+    @Test func unArtistaInexistenteEsNotFound() async throws {
+        let (repository, _) = try makeRepository(["getArtist": StubResponse(status: 404)])
+
+        await #expect(throws: ContentError.notFound) {
+            _ = try await repository.artist(id: artistID)
+        }
+    }
+
+    @Test func unErrorDelServidorEsInesperado() async throws {
+        let (repository, _) = try makeRepository(["listAlbums": StubResponse(status: 500)])
+
+        await #expect(throws: ContentError.unexpected) {
+            _ = try await repository.albums(cursor: nil)
+        }
+    }
+
+    @Test func lasPistasDeUnAlbumSeReunenDeTodasLasPaginas() async throws {
+        let (repository, transport) = try makeRepository([
+            "listAlbumTracks": StubResponse(status: 200, body: trackPage)
+        ])
+
+        let tracks = try await repository.tracks(albumID: albumID)
+
+        // El transporte de prueba repite siempre la misma página con `nextCursor`:
+        // el tope de páginas corta el bucle.
+        #expect(tracks.count == 10)
+        #expect(transport.paths.count == 10)
+    }
+
+    @Test func sinRedSeDistingueEnElCatalogo() async throws {
+        let repository = RemoteCatalogRepository(connection: try makeConnection(ContentTransport(isOffline: true)))
+
+        await #expect(throws: ContentError.offline) {
+            _ = try await repository.artists(cursor: nil)
+        }
+    }
+}
+
 struct RemoteStreamingRepositoryTests {
     private func makeRepository(_ stub: StubResponse) throws -> RemoteStreamingRepository {
         RemoteStreamingRepository(connection: try makeConnection(ContentTransport(["getTrackStream": stub])))
