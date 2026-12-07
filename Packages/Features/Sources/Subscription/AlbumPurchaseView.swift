@@ -74,7 +74,11 @@ public struct AlbumPurchaseView: View {
 
     private var header: some View {
         VStack(spacing: 8) {
-            CoverArtPlaceholder(hue: viewModel.album.artworkHue, cornerRadius: 16)
+            CoverArtView(
+                url: viewModel.album.covers.url(minWidth: 600),
+                hue: viewModel.album.artworkHue,
+                cornerRadius: 16
+            )
                 .frame(width: 110, height: 110)
                 .shadow(color: Theme.shadow.opacity(0.5), radius: 12, y: 8)
                 .padding(.bottom, 4)

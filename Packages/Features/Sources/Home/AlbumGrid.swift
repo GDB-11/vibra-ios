@@ -14,9 +14,10 @@ struct AlbumGrid: View {
                     onSelect(album)
                 } label: {
                     VStack(alignment: .leading, spacing: 7) {
-                        CoverArtPlaceholder(
+                        CoverArtView(
+                            url: album.covers.url(minWidth: 600),
                             hue: album.artworkHue,
-                            caption: String(localized: "PORTADA\n\(album.title)")
+                            caption: album.covers.isEmpty ? String(localized: "PORTADA\n\(album.title)") : nil
                         )
                         .aspectRatio(1, contentMode: .fit)
                         .overlay(alignment: .topTrailing) {

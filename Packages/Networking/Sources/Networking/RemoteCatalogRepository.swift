@@ -165,13 +165,22 @@ private extension Album {
             price: Money(cents: Int(album.priceCents), currencyCode: album.currency),
             storeProductID: album.storeProductId,
             isLocked: album.isLocked,
-            artworkHue: Track.placeholderHue(for: album.id)
+            artworkHue: Track.placeholderHue(for: album.id),
+            covers: (album.cover ?? []).compactMap(CoverImage.init)
         )
     }
 
     /// `releaseDate` llega como `yyyy-MM-dd`; el año se lee del texto para no depender de zonas horarias.
     static func year(of releaseDate: String) -> Int {
         Int(releaseDate.prefix(4)) ?? 0
+    }
+}
+
+private extension CoverImage {
+    /// Descarta una versión cuya URL no sea válida en lugar de fallar todo el álbum.
+    init?(_ cover: Components.Schemas.CoverImage) {
+        guard let url = URL(string: cover.url) else { return nil }
+        self.init(width: Int(cover.width), url: url)
     }
 }
 
@@ -201,8 +210,6 @@ private extension Track {
 
     /// La portada más pequeña de al menos 300 px o, si no la hay, la más grande.
     static func coverURL(from covers: [Components.Schemas.CoverImage]) -> URL? {
-        let sorted = covers.sorted { $0.width < $1.width }
-        guard let cover = sorted.first(where: { $0.width >= 300 }) ?? sorted.last else { return nil }
-        return URL(string: cover.url)
+        covers.compactMap(CoverImage.init).url(minWidth: 300)
     }
 }

@@ -70,10 +70,11 @@ public struct AlbumDetailView: View {
 
     private func header(_ album: Album) -> some View {
         VStack(spacing: 14) {
-            CoverArtPlaceholder(
+            CoverArtView(
+                url: album.covers.url(minWidth: 600),
                 hue: album.artworkHue,
                 cornerRadius: 18,
-                caption: String(localized: "PORTADA DEL ÁLBUM\n\(album.title)")
+                caption: album.covers.isEmpty ? String(localized: "PORTADA DEL ÁLBUM\n\(album.title)") : nil
             )
             .frame(width: 180, height: 180)
             .shadow(color: Theme.shadow.opacity(0.5), radius: 17, y: 12)
