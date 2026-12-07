@@ -182,6 +182,38 @@ struct RemoteCatalogArtistsAndAlbumsTests {
         #expect(album.isLocked)
     }
 
+    @Test func unAlbumSinPortadaNoLlevaImagenes() async throws {
+        let (repository, _) = try makeRepository(["getAlbum": StubResponse(status: 200, body: albumJSON)])
+
+        let album = try await repository.album(id: albumID)
+
+        #expect(album.covers.isEmpty)
+        #expect(album.covers.url(minWidth: 600) == nil)
+    }
+
+    @Test func unAlbumConPortadaConservaSusTamanos() async throws {
+        let base = "https://cdn.example.com/covers/c0"
+        let withCover = albumJSON.replacingOccurrences(
+            of: #""cover": null"#,
+            with: """
+            "cover": [
+              { "width": 800, "url": "\(base)/800.jpg" },
+              { "width": 300, "url": "\(base)/300.jpg" },
+              { "width": 600, "url": "\(base)/600.jpg" }
+            ]
+            """
+        )
+        let (repository, _) = try makeRepository(["getAlbum": StubResponse(status: 200, body: withCover)])
+
+        let album = try await repository.album(id: albumID)
+
+        #expect(album.covers.map(\.width).sorted() == [300, 600, 800])
+        #expect(album.covers.url(minWidth: 300)?.absoluteString == "\(base)/300.jpg")
+        #expect(album.covers.url(minWidth: 600)?.absoluteString == "\(base)/600.jpg")
+        // Si ninguna llega al ancho pedido, se usa la más grande.
+        #expect(album.covers.url(minWidth: 1200)?.absoluteString == "\(base)/800.jpg")
+    }
+
     @Test func unAlbumDesbloqueadoNoLlevaCandado() async throws {
         let unlocked = albumJSON.replacingOccurrences(of: #""isLocked": true"#, with: #""isLocked": false"#)
         let (repository, _) = try makeRepository(["getAlbum": StubResponse(status: 200, body: unlocked)])

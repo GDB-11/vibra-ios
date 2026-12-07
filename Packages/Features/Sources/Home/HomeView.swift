@@ -110,7 +110,11 @@ public struct HomeView: View {
             onSelectAlbum(album)
         } label: {
             VStack(alignment: .leading, spacing: 6) {
-                CoverArtPlaceholder(hue: album.artworkHue, caption: String(localized: "PORTADA\n\(album.title)"))
+                CoverArtView(
+                    url: album.covers.url(minWidth: 600),
+                    hue: album.artworkHue,
+                    caption: album.covers.isEmpty ? String(localized: "PORTADA\n\(album.title)") : nil
+                )
                     .frame(width: 140, height: 140)
                     .overlay(alignment: .topTrailing) {
                         if album.isLocked {

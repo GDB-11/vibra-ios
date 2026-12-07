@@ -29,6 +29,26 @@ public struct Artist: Identifiable, Hashable, Sendable {
     }
 }
 
+/// Una versión de la portada con su ancho en píxeles.
+public struct CoverImage: Hashable, Sendable {
+    public let width: Int
+    public let url: URL
+
+    public init(width: Int, url: URL) {
+        self.width = width
+        self.url = url
+    }
+}
+
+public extension [CoverImage] {
+    /// La portada más pequeña de al menos `minWidth` px o, si no la hay, la más grande.
+    /// Una tarjeta de 140 pt en una pantalla 3x pide 420 px, así que conviene pedir más de lo que mide la vista.
+    func url(minWidth: Int) -> URL? {
+        let sorted = sorted { $0.width < $1.width }
+        return (sorted.first { $0.width >= minWidth } ?? sorted.last)?.url
+    }
+}
+
 public struct Album: Identifiable, Hashable, Sendable {
     public let id: String
     public let title: String
@@ -41,6 +61,8 @@ public struct Album: Identifiable, Hashable, Sendable {
     /// Respuesta del backend sobre los derechos del usuario. La app nunca la calcula.
     public let isLocked: Bool
     public let artworkHue: Int
+    /// Vacía si el álbum no tiene portada o la API no la configura.
+    public let covers: [CoverImage]
 
     public init(
         id: String,
@@ -52,7 +74,8 @@ public struct Album: Identifiable, Hashable, Sendable {
         price: Money,
         storeProductID: String?,
         isLocked: Bool,
-        artworkHue: Int
+        artworkHue: Int,
+        covers: [CoverImage] = []
     ) {
         self.id = id
         self.title = title
@@ -64,6 +87,7 @@ public struct Album: Identifiable, Hashable, Sendable {
         self.storeProductID = storeProductID
         self.isLocked = isLocked
         self.artworkHue = artworkHue
+        self.covers = covers
     }
 }
 
