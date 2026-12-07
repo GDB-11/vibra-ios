@@ -158,6 +158,20 @@ struct ViewModelTests {
         #expect(viewModel.shelvesError == nil)
     }
 
+    @Test func losCandadosDeInicioSalenDelBackend() async throws {
+        let viewModel = HomeViewModel(
+            repository: StubTrackListRepository(pages: [nil: .success(firstPage)]),
+            catalog: SampleCatalogRepository()
+        )
+
+        await viewModel.load()
+
+        let locked = try #require(viewModel.albums.first { $0.isLocked })
+        let open = try #require(viewModel.albums.first { !$0.isLocked })
+        #expect(viewModel.isLocked(locked))
+        #expect(!viewModel.isLocked(open))
+    }
+
     @Test func siFallaElCatalogoInicioConservaLasPistas() async {
         let viewModel = HomeViewModel(
             repository: StubTrackListRepository(pages: [nil: .success(firstPage)]),

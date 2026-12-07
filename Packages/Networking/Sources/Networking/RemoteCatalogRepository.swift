@@ -153,8 +153,7 @@ private extension Artist {
 }
 
 private extension Album {
-    /// La lista no dice qué está bloqueado: `isLocked` queda en `false` y los derechos
-    /// del usuario llegan por `EntitlementsProviding`.
+    /// `isLocked` lo calcula el backend para el usuario con sesión; la app no aplica reglas de acceso.
     init(_ album: Components.Schemas.AlbumResponse) {
         self.init(
             id: album.id,
@@ -165,7 +164,7 @@ private extension Album {
             trackCount: Int(album.trackCount),
             price: Money(cents: Int(album.priceCents), currencyCode: album.currency),
             storeProductID: album.storeProductId,
-            isLocked: false,
+            isLocked: album.isLocked,
             artworkHue: Track.placeholderHue(for: album.id)
         )
     }
@@ -177,8 +176,7 @@ private extension Album {
 }
 
 private extension Track {
-    /// La lista no dice qué está bloqueado: `isLocked` queda en `false` y el backend
-    /// decide al pedir la reproducción.
+    /// `isLocked` lo calcula el backend para el usuario con sesión; la app no aplica reglas de acceso.
     init(_ track: Components.Schemas.TrackResponse) {
         self.init(
             id: track.id,
@@ -190,7 +188,7 @@ private extension Track {
             durationSeconds: (Int(track.durationMs) + 500) / 1000,
             price: Money(cents: Int(track.priceCents), currencyCode: track.currency),
             storeProductID: track.storeProductId,
-            isLocked: false,
+            isLocked: track.isLocked,
             artworkHue: Self.placeholderHue(for: track.album.id),
             coverURL: Self.coverURL(from: track.album.cover ?? [])
         )

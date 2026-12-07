@@ -87,7 +87,8 @@ private let trackPage = """
     "durationMs": 192600,
     "priceCents": 340,
     "currency": "PEN",
-    "storeProductId": null
+    "storeProductId": null,
+    "isLocked": true
   }],
   "nextCursor": "siguiente"
 }
@@ -106,7 +107,7 @@ struct RemoteCatalogRepositoryTests {
         #expect(track.number == 3)
         #expect(track.durationSeconds == 193)
         #expect(track.price == Money(cents: 340, currencyCode: "PEN"))
-        #expect(!track.isLocked)
+        #expect(track.isLocked)
         #expect(track.coverURL?.lastPathComponent == "300.jpg")
         #expect(page.nextCursor == "siguiente")
         let path = try #require(transport.paths.first)
@@ -138,6 +139,7 @@ private let albumJSON = """
   "priceCents": 1990,
   "currency": "PEN",
   "storeProductId": "album.uno",
+  "isLocked": true,
   "cover": null
 }
 """
@@ -177,6 +179,15 @@ struct RemoteCatalogArtistsAndAlbumsTests {
         #expect(album.trackCount == 11)
         #expect(album.price == Money(cents: 1990, currencyCode: "PEN"))
         #expect(album.storeProductID == "album.uno")
+        #expect(album.isLocked)
+    }
+
+    @Test func unAlbumDesbloqueadoNoLlevaCandado() async throws {
+        let unlocked = albumJSON.replacingOccurrences(of: #""isLocked": true"#, with: #""isLocked": false"#)
+        let (repository, _) = try makeRepository(["getAlbum": StubResponse(status: 200, body: unlocked)])
+
+        let album = try await repository.album(id: albumID)
+
         #expect(!album.isLocked)
     }
 

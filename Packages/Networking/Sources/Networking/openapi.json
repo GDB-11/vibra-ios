@@ -1337,7 +1337,8 @@
           "priceCents",
           "currency",
           "storeProductId",
-          "cover"
+          "cover",
+          "isLocked"
         ],
         "type": "object",
         "properties": {
@@ -1380,6 +1381,9 @@
             "items": {
               "$ref": "#/components/schemas/CoverImage"
             }
+          },
+          "isLocked": {
+            "type": "boolean"
           }
         }
       },
@@ -1890,7 +1894,8 @@
           "durationMs",
           "priceCents",
           "currency",
-          "storeProductId"
+          "storeProductId",
+          "isLocked"
         ],
         "type": "object",
         "properties": {
@@ -1934,6 +1939,9 @@
               "null",
               "string"
             ]
+          },
+          "isLocked": {
+            "type": "boolean"
           }
         }
       },
