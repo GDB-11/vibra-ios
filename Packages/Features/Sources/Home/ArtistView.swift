@@ -24,7 +24,7 @@ public struct ArtistView: View {
                     header(content.artist, albumCount: content.albums.count)
                     VStack(spacing: 10) {
                         SectionTitle(String(localized: "Álbumes"))
-                        AlbumGrid(albums: content.albums, isLocked: viewModel.isLocked, onSelect: onSelectAlbum)
+                        AlbumGrid(albums: content.albums, onSelect: onSelectAlbum)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -36,6 +36,11 @@ public struct ArtistView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
+        .onChange(of: viewModel.currentEntitlements) { old, new in
+            // Tras comprar, restaurar o cancelar, el backend devuelve los candados nuevos.
+            guard old != nil, new != nil else { return }
+            Task { await viewModel.load() }
+        }
     }
 
     private func header(_ artist: Artist, albumCount: Int) -> some View {

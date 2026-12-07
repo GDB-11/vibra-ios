@@ -60,6 +60,11 @@ public struct HomeView: View {
         }
         .background { AeroBackground() }
         .task { await viewModel.loadIfNeeded() }
+        .onChange(of: viewModel.currentEntitlements) { old, new in
+            // Tras comprar, restaurar o cancelar, el backend devuelve los candados nuevos.
+            guard old != nil, new != nil else { return }
+            Task { await viewModel.load() }
+        }
     }
 
     /// Estantes horizontales de álbumes y artistas. Si fallan, la lista de pistas sigue visible.
@@ -108,7 +113,7 @@ public struct HomeView: View {
                 CoverArtPlaceholder(hue: album.artworkHue, caption: String(localized: "PORTADA\n\(album.title)"))
                     .frame(width: 140, height: 140)
                     .overlay(alignment: .topTrailing) {
-                        if viewModel.isLocked(album) {
+                        if album.isLocked {
                             Image(systemName: "lock.fill")
                                 .font(.caption2)
                                 .foregroundStyle(.white)
@@ -188,7 +193,7 @@ public struct HomeView: View {
                     title: track.title,
                     subtitle: track.artistName,
                     duration: track.durationSeconds.formattedAsTrackTime,
-                    isLocked: viewModel.isLocked(track)
+                    isLocked: track.isLocked
                 ) {
                     onSelectTrack(track)
                 }

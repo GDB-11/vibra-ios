@@ -87,16 +87,3 @@ public struct Entitlements: Hashable, Sendable {
         self.purchasedAlbumIDs = purchasedAlbumIDs
     }
 }
-
-extension Entitlements {
-    /// Si los derechos del usuario dan acceso completo a la pista (decisión 009).
-    public func unlocks(_ track: Track) -> Bool {
-        hasActiveSubscription
-            || purchasedTrackIDs.contains(track.id)
-            || purchasedAlbumIDs.contains(track.albumID)
-    }
-
-    public func unlocks(_ album: Album) -> Bool {
-        hasActiveSubscription || purchasedAlbumIDs.contains(album.id)
-    }
-}

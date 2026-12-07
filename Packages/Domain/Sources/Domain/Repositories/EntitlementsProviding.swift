@@ -1,7 +1,7 @@
 import Observation
 
-/// Derechos del usuario compartidos por toda la app. Las vistas los leen para pintar los candados
-/// y se actualizan solos al comprar, restaurar o cancelar.
+/// Derechos del usuario compartidos por toda la app. Los candados no se calculan con ellos: los
+/// entrega el backend en `isLocked`, y las listas se recargan cuando los derechos cambian.
 @MainActor
 public protocol EntitlementsProviding: AnyObject, Observable {
     /// `nil` hasta la primera lectura o tras cerrar sesión.
@@ -9,15 +9,4 @@ public protocol EntitlementsProviding: AnyObject, Observable {
     func refresh() async
     /// Al cerrar sesión: nada de la cuenta anterior debe verse en la siguiente.
     func clear()
-}
-
-extension EntitlementsProviding {
-    /// El backend marca lo bloqueado; los derechos del usuario pueden abrirlo después de comprar.
-    public func isLocked(_ track: Track) -> Bool {
-        track.isLocked && !(entitlements?.unlocks(track) ?? false)
-    }
-
-    public func isLocked(_ album: Album) -> Bool {
-        album.isLocked && !(entitlements?.unlocks(album) ?? false)
-    }
 }

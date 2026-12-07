@@ -96,12 +96,12 @@ struct MainShell: View {
             )
         case .search:
             SearchView(
-                viewModel: SearchViewModel(repository: environment.search, entitlements: environment.entitlements),
+                viewModel: SearchViewModel(repository: environment.search),
                 onSelectTrack: { open($0) }
             )
         case .library:
             LibraryView(
-                viewModel: LibraryViewModel(repository: environment.library, entitlements: environment.entitlements),
+                viewModel: LibraryViewModel(repository: environment.library),
                 onSelectPlaylist: { router.push(.playlist(id: $0.id)) },
                 onSelectTrack: { open($0) }
             )
@@ -142,11 +142,7 @@ struct MainShell: View {
             )
         case .playlist(let id):
             PlaylistDetailView(
-                viewModel: PlaylistDetailViewModel(
-                    playlistID: id,
-                    repository: environment.library,
-                    entitlements: environment.entitlements
-                ),
+                viewModel: PlaylistDetailViewModel(playlistID: id, repository: environment.library),
                 onSelectTrack: { open($0) }
             )
         }

@@ -168,8 +168,8 @@ struct ViewModelTests {
 
         let locked = try #require(viewModel.albums.first { $0.isLocked })
         let open = try #require(viewModel.albums.first { !$0.isLocked })
-        #expect(viewModel.isLocked(locked))
-        #expect(!viewModel.isLocked(open))
+        #expect(locked.isLocked)
+        #expect(!open.isLocked)
     }
 
     @Test func siFallaElCatalogoInicioConservaLasPistas() async {

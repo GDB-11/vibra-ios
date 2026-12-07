@@ -2,10 +2,9 @@ import DesignSystem
 import Domain
 import SwiftUI
 
-/// Cuadrícula de álbumes compartida por el inicio y la página de artista.
+/// Cuadrícula de álbumes de la página de artista.
 struct AlbumGrid: View {
     let albums: [Album]
-    let isLocked: (Album) -> Bool
     let onSelect: (Album) -> Void
 
     var body: some View {
@@ -21,7 +20,7 @@ struct AlbumGrid: View {
                         )
                         .aspectRatio(1, contentMode: .fit)
                         .overlay(alignment: .topTrailing) {
-                            if isLocked(album) {
+                            if album.isLocked {
                                 Image(systemName: "lock.fill")
                                     .font(.caption2)
                                     .foregroundStyle(.white)

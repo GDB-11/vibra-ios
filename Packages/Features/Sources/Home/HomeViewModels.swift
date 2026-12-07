@@ -36,18 +36,11 @@ public final class HomeViewModel {
         self.entitlements = entitlements
     }
 
-    /// Candado de un álbum, con los derechos del usuario si se conocen.
-    public func isLocked(_ album: Album) -> Bool {
-        entitlements?.isLocked(album) ?? album.isLocked
-    }
+    /// Derechos actuales: las pantallas recargan cuando cambian, porque el backend decide los candados.
+    public var currentEntitlements: Entitlements? { entitlements?.entitlements }
 
     public var shelvesErrorMessage: String? {
         shelvesError?.catalogMessage
-    }
-
-    /// Candado de una pista, con los derechos del usuario si se conocen.
-    public func isLocked(_ track: Track) -> Bool {
-        entitlements?.isLocked(track) ?? track.isLocked
     }
 
     public var loadErrorMessage: String? {
@@ -196,15 +189,8 @@ public final class AlbumDetailViewModel {
         self.entitlements = entitlements
     }
 
-    /// Candado de una pista, con los derechos del usuario si se conocen.
-    public func isLocked(_ track: Track) -> Bool {
-        entitlements?.isLocked(track) ?? track.isLocked
-    }
-
-    /// Candado de un álbum, con los derechos del usuario si se conocen.
-    public func isLocked(_ album: Album) -> Bool {
-        entitlements?.isLocked(album) ?? album.isLocked
-    }
+    /// Derechos actuales: las pantallas recargan cuando cambian, porque el backend decide los candados.
+    public var currentEntitlements: Entitlements? { entitlements?.entitlements }
 
     public var loadErrorMessage: String? { loadError?.catalogMessage }
 
@@ -251,10 +237,8 @@ public final class ArtistViewModel {
         self.entitlements = entitlements
     }
 
-    /// Candado de un álbum, con los derechos del usuario si se conocen.
-    public func isLocked(_ album: Album) -> Bool {
-        entitlements?.isLocked(album) ?? album.isLocked
-    }
+    /// Derechos actuales: las pantallas recargan cuando cambian, porque el backend decide los candados.
+    public var currentEntitlements: Entitlements? { entitlements?.entitlements }
 
     public var loadErrorMessage: String? { loadError?.catalogMessage }
 

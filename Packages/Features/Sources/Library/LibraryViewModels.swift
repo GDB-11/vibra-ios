@@ -20,16 +20,9 @@ public final class LibraryViewModel {
     public private(set) var state: LoadState<LibraryContent> = .idle
 
     private let repository: any LibraryRepository
-    private let entitlements: (any EntitlementsProviding)?
 
-    public init(repository: any LibraryRepository, entitlements: (any EntitlementsProviding)? = nil) {
+    public init(repository: any LibraryRepository) {
         self.repository = repository
-        self.entitlements = entitlements
-    }
-
-    /// Candado de una pista, con los derechos del usuario si se conocen.
-    public func isLocked(_ track: Track) -> Bool {
-        entitlements?.isLocked(track) ?? track.isLocked
     }
 
     public func load() async {
@@ -59,21 +52,10 @@ public final class PlaylistDetailViewModel {
 
     private let playlistID: String
     private let repository: any LibraryRepository
-    private let entitlements: (any EntitlementsProviding)?
 
-    public init(
-        playlistID: String,
-        repository: any LibraryRepository,
-        entitlements: (any EntitlementsProviding)? = nil
-    ) {
+    public init(playlistID: String, repository: any LibraryRepository) {
         self.playlistID = playlistID
         self.repository = repository
-        self.entitlements = entitlements
-    }
-
-    /// Candado de una pista, con los derechos del usuario si se conocen.
-    public func isLocked(_ track: Track) -> Bool {
-        entitlements?.isLocked(track) ?? track.isLocked
     }
 
     public func load() async {

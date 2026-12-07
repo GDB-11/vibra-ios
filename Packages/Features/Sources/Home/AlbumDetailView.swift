@@ -35,7 +35,7 @@ public struct AlbumDetailView: View {
                                 leading: .number(track.number),
                                 title: track.title,
                                 duration: track.durationSeconds.formattedAsTrackTime,
-                                isLocked: viewModel.isLocked(track)
+                                isLocked: track.isLocked
                             ) {
                                 onSelectTrack(track)
                             }
@@ -61,6 +61,11 @@ public struct AlbumDetailView: View {
             }
         }
         .task { await viewModel.load() }
+        .onChange(of: viewModel.currentEntitlements) { old, new in
+            // Tras comprar, restaurar o cancelar, el backend devuelve los candados nuevos.
+            guard old != nil, new != nil else { return }
+            Task { await viewModel.load() }
+        }
     }
 
     private func header(_ album: Album) -> some View {
@@ -98,7 +103,7 @@ public struct AlbumDetailView: View {
             }
             .buttonStyle(AeroPrimaryButtonStyle())
 
-            if viewModel.isLocked(content.album) {
+            if content.album.isLocked {
                 Button {
                     onBuyAlbum(content.album)
                 } label: {

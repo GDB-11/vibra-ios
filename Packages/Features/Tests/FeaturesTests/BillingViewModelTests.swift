@@ -222,21 +222,24 @@ struct BillingViewModelTests {
 
     // MARK: - Candados
 
-    @Test func theLocksOpenWhenTheUserOwnsTheTrack() async {
-        let viewModel = HomeViewModel(repository: SampleTrackListRepository(), entitlements: spy)
-        let track = lockedTrack()
-        #expect(viewModel.isLocked(track))
+    @Test func theLocksComeFromTheBackendNotFromTheEntitlements() async throws {
+        let repository = ChangingCatalogRepository()
+        let viewModel = HomeViewModel(
+            repository: SampleTrackListRepository(),
+            catalog: repository,
+            entitlements: spy
+        )
+        await viewModel.load()
+        #expect(viewModel.albums.map(\.isLocked) == [true])
 
+        // Los derechos por sí solos no abren nada: hace falta que el backend lo diga al recargar.
         spy.entitlements = owned
+        #expect(viewModel.albums.map(\.isLocked) == [true])
+        #expect(viewModel.currentEntitlements == owned)
 
-        #expect(!viewModel.isLocked(track))
-        #expect(viewModel.isLocked(lockedTrack(id: "track-2")))
-    }
-
-    @Test func aSubscriptionOpensEverything() {
-        spy.entitlements = subscription()
-        #expect(!spy.isLocked(lockedTrack()))
-        #expect(!spy.isLocked(lockedAlbum()))
+        await repository.unlock()
+        await viewModel.load()
+        #expect(viewModel.albums.map(\.isLocked) == [false])
     }
 
     // MARK: - Cuenta
@@ -323,4 +326,32 @@ struct BillingViewModelTests {
         #expect(viewModel.state.value != nil)
         #expect(viewModel.purchasesFailed)
     }
+}
+
+/// Un catálogo cuyo álbum pasa a estar desbloqueado, como tras una compra.
+private actor ChangingCatalogState {
+    var isLocked = true
+    func unlock() { isLocked = false }
+}
+
+private struct ChangingCatalogRepository: CatalogRepository {
+    private let state = ChangingCatalogState()
+
+    func unlock() async { await state.unlock() }
+
+    private func album() async -> Album {
+        let base = lockedAlbum()
+        return Album(
+            id: base.id, title: base.title, artistID: base.artistID, artistName: base.artistName,
+            year: base.year, trackCount: base.trackCount, price: base.price,
+            storeProductID: base.storeProductID, isLocked: await state.isLocked, artworkHue: base.artworkHue
+        )
+    }
+
+    func artists(cursor: String?) async throws -> Page<Artist> { Page(items: []) }
+    func artist(id: String) async throws -> Artist { throw ContentError.notFound }
+    func albums(cursor: String?) async throws -> Page<Album> { Page(items: [await album()]) }
+    func albums(artistID: String, cursor: String?) async throws -> Page<Album> { Page(items: [await album()]) }
+    func album(id: String) async throws -> Album { await album() }
+    func tracks(albumID: String) async throws -> [Track] { [] }
 }
