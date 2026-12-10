@@ -36,6 +36,10 @@ struct RootView: View {
         .task(id: LiveActivityRefreshKey(environment.playback.nowPlaying)) {
             await LiveActivityController.sync(with: environment.playback.nowPlaying)
         }
+        // También al arrancar: borra lo que el widget mostraba si la app se cerró sonando.
+        .task(id: WidgetRefreshKey(environment.playback.nowPlaying)) {
+            WidgetController.sync(with: environment.playback.nowPlaying)
+        }
         .onOpenURL { handle($0) }
     }
 
@@ -69,7 +73,7 @@ struct RootView: View {
               router.phase == .main
         else { return }
 
-        // El widget todavía muestra datos fijos: sin nada abierto no hay reproductor que enseñar.
+        // Sin nada abierto no hay reproductor que enseñar: el widget vacío solo abre la app.
         guard environment.playback.nowPlaying != nil else { return }
         router.present(.player)
     }
@@ -88,6 +92,18 @@ private nonisolated struct LiveActivityRefreshKey: Equatable {
         isPlaying = nowPlaying?.isPlaying
         durationSeconds = nowPlaying?.durationSeconds
         progressStep = nowPlaying.map { $0.elapsedSeconds / 10 }
+    }
+}
+
+/// Cambia solo con la pista o el estado: el widget tiene un presupuesto de recargas limitado,
+/// así que no se recarga con el avance.
+private nonisolated struct WidgetRefreshKey: Equatable {
+    let trackID: String?
+    let isPlaying: Bool?
+
+    init(_ nowPlaying: NowPlaying?) {
+        trackID = nowPlaying?.track.id
+        isPlaying = nowPlaying?.isPlaying
     }
 }
 

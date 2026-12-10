@@ -13,6 +13,10 @@ let package = Package(
     targets: [
         .target(
             name: "WidgetShared"
+        ),
+        .testTarget(
+            name: "WidgetSharedTests",
+            dependencies: ["WidgetShared"]
         )
     ],
     swiftLanguageModes: [.v6]
