@@ -11,6 +11,8 @@ public struct NowPlayingAttributes: ActivityAttributes {
         /// Avance entre 0 y 1.
         public let progress: Double
         public let isPlaying: Bool
+        /// Clave de la miniatura en `ArtworkStore`; `nil` mientras no esté descargada o si no hay portada.
+        public let artworkKey: String?
 
         public init(
             title: String,
@@ -18,7 +20,8 @@ public struct NowPlayingAttributes: ActivityAttributes {
             albumTitle: String,
             artworkHue: Int,
             progress: Double,
-            isPlaying: Bool
+            isPlaying: Bool,
+            artworkKey: String? = nil
         ) {
             self.title = title
             self.artistName = artistName
@@ -26,6 +29,7 @@ public struct NowPlayingAttributes: ActivityAttributes {
             self.artworkHue = artworkHue
             self.progress = progress
             self.isPlaying = isPlaying
+            self.artworkKey = artworkKey
         }
 
         public var subtitle: String { "\(artistName) — \(albumTitle)" }

@@ -28,6 +28,20 @@ struct NowPlayingStoreTests {
         #expect(store.load() == nil)
     }
 
+    @Test func stateSavedBeforeArtworkStillLoads() throws {
+        defer { cleanUp() }
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        let json = """
+        {"title":"Last Nite","artistName":"The Strokes","albumTitle":"Is This It",\
+        "artworkHue":205,"progress":0.34,"isPlaying":true}
+        """
+        defaults.set(Data(json.utf8), forKey: NowPlayingStore.key)
+
+        let loaded = try #require(store.load())
+        #expect(loaded.title == "Last Nite")
+        #expect(loaded.artworkKey == nil)
+    }
+
     @Test func emptyStoreLoadsNil() {
         defer { cleanUp() }
         #expect(store.load() == nil)

@@ -4,12 +4,12 @@ import WidgetShared
 
 /// Refleja en la Live Activity lo que la app tiene en reproducción. Se actualiza solo en local.
 enum LiveActivityController {
-    static func sync(with nowPlaying: NowPlaying?) async {
+    static func sync(with nowPlaying: NowPlaying?, artworkKey: String?) async {
         guard let nowPlaying else {
             await endAll()
             return
         }
-        await show(NowPlayingAttributes.ContentState(nowPlaying))
+        await show(NowPlayingAttributes.ContentState(nowPlaying, artworkKey: artworkKey))
     }
 
     // `@concurrent` mantiene cada `Activity`, que no es `Sendable`, fuera del actor principal.

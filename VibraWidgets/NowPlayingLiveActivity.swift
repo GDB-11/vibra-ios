@@ -21,7 +21,7 @@ struct NowPlayingLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                CoverArtPlaceholder(hue: context.state.artworkHue, cornerRadius: 5)
+                NowPlayingArtwork(state: context.state, cornerRadius: 5)
                     .frame(width: 22, height: 22)
             } compactTrailing: {
                 Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill")

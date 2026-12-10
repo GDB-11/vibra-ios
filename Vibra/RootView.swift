@@ -8,6 +8,8 @@ import WidgetShared
 struct RootView: View {
     let environment: AppEnvironment
     @State private var router = AppRouter()
+    /// Álbum cuya miniatura ya está en el App Group.
+    @State private var artworkKey: String?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -33,12 +35,20 @@ struct RootView: View {
             Task { await environment.purchases?.appBecameActive() }
         }
         // También se ejecuta al arrancar, así que cierra una Live Activity que hubiera quedado abierta.
-        .task(id: LiveActivityRefreshKey(environment.playback.nowPlaying)) {
-            await LiveActivityController.sync(with: environment.playback.nowPlaying)
+        .task(id: LiveActivityRefreshKey(environment.playback.nowPlaying, artworkKey: readyArtworkKey)) {
+            await LiveActivityController.sync(with: environment.playback.nowPlaying, artworkKey: readyArtworkKey)
         }
         // También al arrancar: borra lo que el widget mostraba si la app se cerró sonando.
-        .task(id: WidgetRefreshKey(environment.playback.nowPlaying)) {
-            WidgetController.sync(with: environment.playback.nowPlaying)
+        .task(id: WidgetRefreshKey(environment.playback.nowPlaying, artworkKey: readyArtworkKey)) {
+            WidgetController.sync(with: environment.playback.nowPlaying, artworkKey: readyArtworkKey)
+        }
+        // Una descarga por álbum; al terminar, las dos tareas de arriba vuelven a ejecutarse con la portada.
+        .task(id: environment.playback.nowPlaying?.track.albumID) {
+            guard let track = environment.playback.nowPlaying?.track else { return }
+            let key = await ArtworkController.prepare(for: track)
+            // Si cambió el álbum mientras tanto, esta tarea ya no manda.
+            guard !Task.isCancelled else { return }
+            artworkKey = key
         }
         .onOpenURL { handle($0) }
     }
@@ -66,6 +76,12 @@ struct RootView: View {
         }
     }
 
+    /// Solo vale la miniatura del álbum que suena: la anterior no se usa mientras llega la nueva.
+    private var readyArtworkKey: String? {
+        guard let albumID = environment.playback.nowPlaying?.track.albumID, artworkKey == albumID else { return nil }
+        return artworkKey
+    }
+
     private func handle(_ url: URL) {
         // El widget nunca se salta el acceso: sin sesión, la app se queda donde está.
         guard url.scheme == VibraDeepLink.scheme,
@@ -86,24 +102,28 @@ private nonisolated struct LiveActivityRefreshKey: Equatable {
     let isPlaying: Bool?
     let durationSeconds: Int?
     let progressStep: Int?
+    let artworkKey: String?
 
-    init(_ nowPlaying: NowPlaying?) {
+    init(_ nowPlaying: NowPlaying?, artworkKey: String?) {
         trackID = nowPlaying?.track.id
         isPlaying = nowPlaying?.isPlaying
         durationSeconds = nowPlaying?.durationSeconds
         progressStep = nowPlaying.map { $0.elapsedSeconds / 10 }
+        self.artworkKey = artworkKey
     }
 }
 
-/// Cambia solo con la pista o el estado: el widget tiene un presupuesto de recargas limitado,
-/// así que no se recarga con el avance.
+/// Cambia solo con la pista, el estado o la llegada de la portada: el widget tiene un presupuesto
+/// de recargas limitado, así que no se recarga con el avance.
 private nonisolated struct WidgetRefreshKey: Equatable {
     let trackID: String?
     let isPlaying: Bool?
+    let artworkKey: String?
 
-    init(_ nowPlaying: NowPlaying?) {
+    init(_ nowPlaying: NowPlaying?, artworkKey: String?) {
         trackID = nowPlaying?.track.id
         isPlaying = nowPlaying?.isPlaying
+        self.artworkKey = artworkKey
     }
 }
 

@@ -1,5 +1,6 @@
 import DesignSystem
 import SwiftUI
+import UIKit
 import WidgetShared
 
 // Los widgets no pueden desenfocar en vivo de forma fiable, así que el cristal se simula con degradados.
@@ -12,7 +13,7 @@ struct NowPlayingHeader: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            CoverArtPlaceholder(hue: state.artworkHue, cornerRadius: artworkSize * 0.2)
+            NowPlayingArtwork(state: state, cornerRadius: artworkSize * 0.2)
                 .frame(width: artworkSize, height: artworkSize)
             VStack(alignment: .leading, spacing: 2) {
                 Text(state.title)
@@ -25,6 +26,29 @@ struct NowPlayingHeader: View {
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+/// Miniatura que la app dejó en el App Group; sin ella, la portada provisional.
+struct NowPlayingArtwork: View {
+    let state: NowPlayingAttributes.ContentState
+    let cornerRadius: CGFloat
+
+    var body: some View {
+        if let image {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                .accessibilityHidden(true)
+        } else {
+            CoverArtPlaceholder(hue: state.artworkHue, cornerRadius: cornerRadius)
+        }
+    }
+
+    private var image: UIImage? {
+        guard let key = state.artworkKey, let url = ArtworkStore().fileURL(for: key) else { return nil }
+        return UIImage(contentsOfFile: url.path())
     }
 }
 
