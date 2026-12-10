@@ -9,16 +9,7 @@ enum LiveActivityController {
             await endAll()
             return
         }
-        await show(
-            NowPlayingAttributes.ContentState(
-                title: nowPlaying.track.title,
-                artistName: nowPlaying.track.artistName,
-                albumTitle: nowPlaying.track.albumTitle,
-                artworkHue: nowPlaying.track.artworkHue,
-                progress: nowPlaying.progress,
-                isPlaying: nowPlaying.isPlaying
-            )
-        )
+        await show(NowPlayingAttributes.ContentState(nowPlaying))
     }
 
     // `@concurrent` mantiene cada `Activity`, que no es `Sendable`, fuera del actor principal.

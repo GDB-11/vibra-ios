@@ -34,7 +34,7 @@ public struct NowPlayingAttributes: ActivityAttributes {
     public init() {}
 }
 
-/// Contenido fijo del widget hasta que la app comparta datos reales mediante un App Group.
+/// Contenido de ejemplo para el marcador de posición, la galería de widgets y las vistas previas.
 public enum NowPlayingSample {
     public static let trackID = "itit-2"
 
