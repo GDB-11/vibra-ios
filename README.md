@@ -103,9 +103,10 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 
 - **Widget:** ejecuta la app y, en la pantalla de inicio del simulador, añade el widget mediano de Vibra. Muestra la canción que suena (título, artista y si está en pausa) y, sin canción, un estado vacío.
 - **Live Activity:** abre una canción y bloquea el simulador (⌘L). También aparece en la Dynamic Island si el simulador la tiene. Se cierra al cerrar sesión.
+- Al terminar una canción (todavía no hay cola), el widget vuelve al estado vacío y la Live Activity se cierra; el minirreproductor la conserva para volver a empezar.
 - Tocar cualquiera de las dos abre el reproductor, siempre que haya sesión y una canción abierta.
 - Sus controles son solo visuales (harían falta App Intents). Los controles multimedia del sistema (reproducir, pausar y mover la posición) los da `PlaybackService`.
-- **App Group** `group.vibra.Vibra` (entitlements en `Config/`): la app guarda lo que suena con `NowPlayingStore` (`WidgetShared`) y recarga el widget con `WidgetCenter` solo cuando cambia la pista o el estado, para respetar el presupuesto de actualizaciones. Por eso el widget no tiene barra de avance.
+- **App Group** `group.vibra.Vibra` (entitlements en `Vibra/Vibra.entitlements` y `VibraWidgets/VibraWidgets.entitlements`): la app guarda lo que suena con `NowPlayingStore` (`WidgetShared`) y recarga el widget con `WidgetCenter` solo cuando cambia la pista o el estado, para respetar el presupuesto de actualizaciones. Por eso el widget no tiene barra de avance.
 - **Portada:** la app descarga la portada del álbum que suena, la reduce a miniatura y la guarda en el App Group (`ArtworkStore`), porque las extensiones no pueden descargar imágenes. Mientras no está, el widget y la Live Activity muestran la portada provisional.
 
 ## Backend

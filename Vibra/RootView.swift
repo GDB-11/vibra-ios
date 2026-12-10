@@ -35,12 +35,12 @@ struct RootView: View {
             Task { await environment.purchases?.appBecameActive() }
         }
         // También se ejecuta al arrancar, así que cierra una Live Activity que hubiera quedado abierta.
-        .task(id: LiveActivityRefreshKey(environment.playback.nowPlaying, artworkKey: readyArtworkKey)) {
-            await LiveActivityController.sync(with: environment.playback.nowPlaying, artworkKey: readyArtworkKey)
+        .task(id: LiveActivityRefreshKey(outsideNowPlaying, artworkKey: readyArtworkKey)) {
+            await LiveActivityController.sync(with: outsideNowPlaying, artworkKey: readyArtworkKey)
         }
         // También al arrancar: borra lo que el widget mostraba si la app se cerró sonando.
-        .task(id: WidgetRefreshKey(environment.playback.nowPlaying, artworkKey: readyArtworkKey)) {
-            WidgetController.sync(with: environment.playback.nowPlaying, artworkKey: readyArtworkKey)
+        .task(id: WidgetRefreshKey(outsideNowPlaying, artworkKey: readyArtworkKey)) {
+            WidgetController.sync(with: outsideNowPlaying, artworkKey: readyArtworkKey)
         }
         // Una descarga por álbum; al terminar, las dos tareas de arriba vuelven a ejecutarse con la portada.
         .task(id: environment.playback.nowPlaying?.track.albumID) {
@@ -74,6 +74,14 @@ struct RootView: View {
             await environment.purchases?.sessionEnded()
             environment.entitlements.clear()
         }
+    }
+
+    /// Lo que muestran el widget y la Live Activity. Una pista terminada sigue en el minirreproductor
+    /// para volver a empezar, pero fuera de la app cuenta como detenida: el widget se vacía y la
+    /// Live Activity termina.
+    private var outsideNowPlaying: NowPlaying? {
+        guard let nowPlaying = environment.playback.nowPlaying, !nowPlaying.isFinished else { return nil }
+        return nowPlaying
     }
 
     /// Solo vale la miniatura del álbum que suena: la anterior no se usa mientras llega la nueva.

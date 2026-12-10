@@ -21,13 +21,24 @@ public struct NowPlaying: Hashable, Sendable {
     public let durationSeconds: Int
     public let isPlaying: Bool
     public let isPreview: Bool
+    /// La pista llegó al final y sigue cargada para volver a empezar. Fuera de la app (widget y
+    /// Live Activity) cuenta como que no suena nada.
+    public let isFinished: Bool
 
-    public init(track: Track, elapsedSeconds: Int, durationSeconds: Int, isPlaying: Bool, isPreview: Bool) {
+    public init(
+        track: Track,
+        elapsedSeconds: Int,
+        durationSeconds: Int,
+        isPlaying: Bool,
+        isPreview: Bool,
+        isFinished: Bool = false
+    ) {
         self.track = track
         self.elapsedSeconds = elapsedSeconds
         self.durationSeconds = durationSeconds
         self.isPlaying = isPlaying
         self.isPreview = isPreview
+        self.isFinished = isFinished
     }
 
     /// Avance entre 0 y 1.

@@ -25,7 +25,6 @@ public final class PlaybackService: PlaybackControlling {
     /// Intención del usuario; se respeta aunque la URL todavía no haya llegado.
     @ObservationIgnored private var wantsToPlay = false
     @ObservationIgnored private var isLoaded = false
-    @ObservationIgnored private var hasFinished = false
     @ObservationIgnored private var hasFailed = false
     @ObservationIgnored private var resumesAfterInterruption = false
 
@@ -63,7 +62,6 @@ public final class PlaybackService: PlaybackControlling {
         loadTask?.cancel()
         engine.reset()
         isLoaded = false
-        hasFinished = false
         hasFailed = false
         resumesAfterInterruption = false
         wantsToPlay = true
@@ -113,7 +111,6 @@ public final class PlaybackService: PlaybackControlling {
         loadTask = nil
         wantsToPlay = false
         isLoaded = false
-        hasFinished = false
         hasFailed = false
         resumesAfterInterruption = false
         engine.reset()
@@ -210,10 +207,9 @@ public final class PlaybackService: PlaybackControlling {
         resumesAfterInterruption = false
         issue = nil
 
-        if hasFinished {
-            hasFinished = false
+        if current.isFinished {
             engine.seek(to: 0)
-            update(elapsedSeconds: 0)
+            update(elapsedSeconds: 0, isFinished: false)
         }
         if isLoaded {
             engine.play()
@@ -225,9 +221,8 @@ public final class PlaybackService: PlaybackControlling {
     private func seek(to seconds: Double) {
         guard isLoaded, let current = nowPlaying, seconds.isFinite else { return }
         let target = min(max(seconds, 0), Double(current.durationSeconds))
-        hasFinished = false
         engine.seek(to: target)
-        update(elapsedSeconds: Int(target))
+        update(elapsedSeconds: Int(target), isFinished: false)
         publish()
     }
 
@@ -248,9 +243,8 @@ public final class PlaybackService: PlaybackControlling {
             publish()
         case .finished:
             wantsToPlay = false
-            hasFinished = true
             engine.pause()
-            update(elapsedSeconds: current.durationSeconds, isPlaying: false)
+            update(elapsedSeconds: current.durationSeconds, isPlaying: false, isFinished: true)
             publish()
         case .failed:
             wantsToPlay = false
@@ -296,14 +290,20 @@ public final class PlaybackService: PlaybackControlling {
     // MARK: - Publicación
 
     /// Solo asigna si algo cambia, para no invalidar las vistas sin motivo.
-    private func update(elapsedSeconds: Int? = nil, durationSeconds: Int? = nil, isPlaying: Bool? = nil) {
+    private func update(
+        elapsedSeconds: Int? = nil,
+        durationSeconds: Int? = nil,
+        isPlaying: Bool? = nil,
+        isFinished: Bool? = nil
+    ) {
         guard let current = nowPlaying else { return }
         let updated = NowPlaying(
             track: current.track,
             elapsedSeconds: elapsedSeconds ?? current.elapsedSeconds,
             durationSeconds: durationSeconds ?? current.durationSeconds,
             isPlaying: isPlaying ?? current.isPlaying,
-            isPreview: current.isPreview
+            isPreview: current.isPreview,
+            isFinished: isFinished ?? current.isFinished
         )
         if updated != current {
             nowPlaying = updated

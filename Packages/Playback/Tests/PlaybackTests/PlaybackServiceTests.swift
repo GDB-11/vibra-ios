@@ -188,11 +188,32 @@ struct PlaybackServiceTests {
 
         engine.onEvent?(.finished)
         #expect(service.nowPlaying?.isPlaying == false)
+        #expect(service.nowPlaying?.isFinished == true)
         service.togglePlayPause()
 
         #expect(engine.seeks == [0])
         #expect(engine.isPlaying)
         #expect(service.nowPlaying?.elapsedSeconds == 0)
+        #expect(service.nowPlaying?.isFinished == false)
+    }
+
+    @Test func moverLaPosicionTrasTerminarYaNoCuentaComoTerminada() async throws {
+        let service = try await makePlayingService()
+        engine.onEvent?(.finished)
+
+        remoteCommands.onCommand?(.seek(seconds: 45))
+
+        #expect(service.nowPlaying?.isFinished == false)
+        #expect(service.nowPlaying?.elapsedSeconds == 45)
+    }
+
+    @Test func pausarNoCuentaComoTerminada() async throws {
+        let service = try await makePlayingService()
+
+        service.togglePlayPause()
+
+        #expect(service.nowPlaying?.isPlaying == false)
+        #expect(service.nowPlaying?.isFinished == false)
     }
 
     @Test func trasUnFalloReproducirVuelveAPedirLaURL() async throws {
