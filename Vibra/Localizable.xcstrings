@@ -1,0 +1,116 @@
+{
+  "sourceLanguage" : "es",
+  "strings" : {
+    "Suena %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playing %@."
+          }
+        }
+      }
+    },
+    "No tienes acceso a %@. Suena la vista previa de 30 segundos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have access to %@. Playing the 30-second preview."
+          }
+        }
+      }
+    },
+    "No tienes acceso a %@ y no tiene vista previa." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have access to %@ and it has no preview."
+          }
+        }
+      }
+    },
+    "En pausa." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused."
+          }
+        }
+      }
+    },
+    "No hay ninguna canción abierta en Vibra. Pide reproducir una canción." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No song is open in Vibra. Ask to play a song."
+          }
+        }
+      }
+    },
+    "Se pidió otra canción." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another song was requested."
+          }
+        }
+      }
+    },
+    "Abre Vibra e inicia sesión." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Vibra and sign in."
+          }
+        }
+      }
+    },
+    "No hay conexión a internet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There's no internet connection."
+          }
+        }
+      }
+    },
+    "Esa canción no está disponible." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That song isn't available."
+          }
+        }
+      }
+    },
+    "Hay demasiadas solicitudes. Espera un momento." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many requests. Wait a moment."
+          }
+        }
+      }
+    },
+    "No se pudo reproducir. Inténtalo de nuevo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't play it. Try again."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

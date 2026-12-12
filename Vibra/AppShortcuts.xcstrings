@@ -1,0 +1,76 @@
+{
+  "sourceLanguage" : "es",
+  "strings" : {
+    "Reproducir en ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Play ${applicationName}",
+              "Resume ${applicationName}",
+              "Continue the music in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Reproducir en ${applicationName}",
+              "Reanudar ${applicationName}",
+              "Continuar la música en ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Pausar ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pause ${applicationName}",
+              "Pause the music in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pausar ${applicationName}",
+              "Pausar la música en ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Reproducir una canción en ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Play a song in ${applicationName}",
+              "Play ${track} in ${applicationName}",
+              "Put on ${track} in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Reproducir una canción en ${applicationName}",
+              "Reproducir ${track} en ${applicationName}",
+              "Pon ${track} en ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -114,7 +114,7 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 
 Falta compilar y probar en Xcode (VIBR2-1163).
 
-- **Atajos:** "Reproducir", "Pausar" y "Reproducir canción" aparecen en la app Atajos sin configurar nada. Las frases de Siri están en `Vibra/Intents/VibraShortcuts.swift`.
+- **Atajos:** "Reproducir", "Pausar" y "Reproducir canción" aparecen en la app Atajos sin configurar nada. Las frases de Siri en español están en `Vibra/Intents/VibraShortcuts.swift`; las frases en inglés, en `Vibra/AppShortcuts.xcstrings`, y las respuestas en inglés, en `Vibra/Localizable.xcstrings`. Los textos de la app siguen en español.
 - **Sin abrir la app:** los tres usan el mismo `PlaybackService`. "Reproducir" reanuda la canción abierta; si la app acaba de arrancar no hay ninguna y el atajo lo dice.
 - **Acceso:** decide el backend (decisión 009). Sin derecho, "Reproducir canción" pone la vista previa de 30 s y lo avisa; sin vista previa, solo avisa. No abre el muro de pago.
 - **Spotlight:** las canciones se indexan al iniciar sesión y se borran al cerrarla. Al tocar una se abre la app y se reproduce.
