@@ -1,5 +1,4 @@
 import Domain
-import OSLog
 import WidgetKit
 import WidgetShared
 
@@ -7,9 +6,6 @@ import WidgetShared
 enum WidgetController {
     static func sync(with nowPlaying: NowPlaying?, artworkKey: String?) {
         NowPlayingStore().save(nowPlaying.map { NowPlayingAttributes.ContentState($0, artworkKey: artworkKey) })
-        // TEMPORAL: diagnóstico del widget vacío al repetir una canción. Quitar al resolverlo.
-        Logger(subsystem: "vibra.Vibra", category: "widget")
-            .notice("app guarda: \(nowPlaying == nil ? "empty" : "playing", privacy: .public)")
         WidgetCenter.shared.reloadTimelines(ofKind: NowPlayingWidgetKind.value)
     }
 }

@@ -45,7 +45,12 @@ public struct ArtistView: View {
 
     private func header(_ artist: Artist, albumCount: Int) -> some View {
         VStack(spacing: 12) {
-            CoverArtPlaceholder(hue: artist.artworkHue, cornerRadius: 70)
+            CoverArtView(
+                url: artist.images.url(minWidth: 600),
+                hue: artist.artworkHue,
+                cornerRadius: 70,
+                initials: artist.initials
+            )
                 .frame(width: 140, height: 140)
                 .shadow(color: Theme.shadow.opacity(0.5), radius: 17, y: 12)
             VStack(spacing: 4) {

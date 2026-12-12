@@ -163,7 +163,12 @@ public struct RemoteCatalogRepository: TrackListRepository, CatalogRepository {
 
 private extension Artist {
     init(_ artist: Components.Schemas.ArtistResponse) {
-        self.init(id: artist.id, name: artist.name, artworkHue: Track.placeholderHue(for: artist.id))
+        self.init(
+            id: artist.id,
+            name: artist.name,
+            artworkHue: Track.placeholderHue(for: artist.id),
+            images: (artist.image ?? []).compactMap(CoverImage.init)
+        )
     }
 }
 
@@ -192,7 +197,7 @@ private extension Album {
 }
 
 private extension CoverImage {
-    /// Descarta una versión cuya URL no sea válida en lugar de fallar todo el álbum.
+    /// Descarta una versión cuya URL no sea válida en lugar de fallar todo el álbum o artista.
     init?(_ cover: Components.Schemas.CoverImage) {
         guard let url = URL(string: cover.url) else { return nil }
         self.init(width: Int(cover.width), url: url)

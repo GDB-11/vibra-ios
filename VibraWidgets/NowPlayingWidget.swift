@@ -1,5 +1,4 @@
 import DesignSystem
-import OSLog
 import SwiftUI
 import WidgetKit
 import WidgetShared
@@ -25,9 +24,6 @@ struct NowPlayingProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<NowPlayingEntry>) -> Void) {
         let entry = NowPlayingEntry(date: .now, state: NowPlayingStore().load())
-        // TEMPORAL: diagnóstico del widget vacío al repetir una canción. Quitar al resolverlo.
-        Logger(subsystem: "vibra.Vibra", category: "widget")
-            .notice("widget lee: \(entry.state == nil ? "empty" : "playing", privacy: .public)")
         completion(Timeline(entries: [entry], policy: .never))
     }
 }

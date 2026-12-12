@@ -49,22 +49,37 @@ public struct CoverArtPlaceholder: View {
     }
 }
 
-/// Portada remota. Mientras carga, si falla o si no hay URL, se ve la provisional.
+/// Portada remota. Mientras carga, si falla o si no hay URL, se ve la provisional,
+/// con las iniciales si se indican.
 public struct CoverArtView: View {
     private let url: URL?
     private let hue: Int
     private let cornerRadius: CGFloat
     private let caption: String?
+    private let initials: String?
 
-    public init(url: URL?, hue: Int, cornerRadius: CGFloat = 14, caption: String? = nil) {
+    public init(url: URL?, hue: Int, cornerRadius: CGFloat = 14, caption: String? = nil, initials: String? = nil) {
         self.url = url
         self.hue = hue
         self.cornerRadius = cornerRadius
         self.caption = caption
+        self.initials = initials
     }
 
     public var body: some View {
         CoverArtPlaceholder(hue: hue, cornerRadius: cornerRadius, caption: caption)
+            .overlay {
+                if let initials {
+                    GeometryReader { proxy in
+                        Text(initials)
+                            .font(.system(size: proxy.size.width * 0.34, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .shadow(color: Theme.shadow.opacity(0.6), radius: 3, y: 1)
+                            .frame(width: proxy.size.width, height: proxy.size.height)
+                    }
+                    .accessibilityHidden(true)
+                }
+            }
             .overlay {
                 if let url {
                     AsyncImage(url: url) { image in

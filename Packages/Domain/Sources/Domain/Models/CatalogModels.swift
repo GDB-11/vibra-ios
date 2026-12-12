@@ -19,17 +19,30 @@ public struct Money: Hashable, Sendable {
 public struct Artist: Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String
-    /// Tono (0–359) de la portada provisional mientras no haya imágenes reales.
+    /// Tono (0–359) del marcador que se ve sin imagen.
     public let artworkHue: Int
+    /// Vacía si el artista no tiene imagen o la API no la configura.
+    public let images: [CoverImage]
 
-    public init(id: String, name: String, artworkHue: Int) {
+    public init(id: String, name: String, artworkHue: Int, images: [CoverImage] = []) {
         self.id = id
         self.name = name
         self.artworkHue = artworkHue
+        self.images = images
+    }
+
+    /// Iniciales de las dos primeras palabras del nombre, para el marcador de posición.
+    public var initials: String {
+        name.split(whereSeparator: \.isWhitespace)
+            .prefix(2)
+            .compactMap(\.first)
+            .map(String.init)
+            .joined()
+            .uppercased()
     }
 }
 
-/// Una versión de la portada con su ancho en píxeles.
+/// Una versión de una portada o imagen de artista con su ancho en píxeles.
 public struct CoverImage: Hashable, Sendable {
     public let width: Int
     public let url: URL

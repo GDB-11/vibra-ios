@@ -166,6 +166,43 @@ struct RemoteCatalogArtistsAndAlbumsTests {
         #expect(path.contains("cursor=anterior"))
     }
 
+    @Test(arguments: [#""image": null"#, #""image": []"#])
+    func unArtistaSinImagenNoLlevaImagenes(image: String) async throws {
+        let body = #"{ "id": "\#(artistID)", "name": "Uno", \#(image) }"#
+        let (repository, _) = try makeRepository(["getArtist": StubResponse(status: 200, body: body)])
+
+        let artist = try await repository.artist(id: artistID)
+
+        #expect(artist.images.isEmpty)
+        #expect(artist.images.url(minWidth: 300) == nil)
+    }
+
+    @Test func unArtistaDescartaSoloLaImagenConURLInvalida() async throws {
+        let base = "https://cdn.example.com/artists/a0"
+        let body = """
+        {
+          "id": "\(artistID)",
+          "name": "Uno",
+          "image": [
+            { "width": 800, "url": "\(base)/800.jpg" },
+            { "width": 300, "url": "" },
+            { "width": 600, "url": "\(base)/600.jpg" }
+          ]
+        }
+        """
+        let (repository, _) = try makeRepository(["getArtist": StubResponse(status: 200, body: body)])
+
+        let artist = try await repository.artist(id: artistID)
+
+        #expect(artist.images.map(\.width) == [800, 600])
+        #expect(artist.images.url(minWidth: 300) == URL(string: "\(base)/600.jpg"))
+    }
+
+    @Test(arguments: [("Uno", "U"), ("the strokes", "TS"), ("  Arctic   Monkeys Band ", "AM"), ("", "")])
+    func inicialesDelArtista(name: String, initials: String) {
+        #expect(Artist(id: artistID, name: name, artworkHue: 0).initials == initials)
+    }
+
     @Test func traduceUnAlbum() async throws {
         let (repository, _) = try makeRepository(["getAlbum": StubResponse(status: 200, body: albumJSON)])
 

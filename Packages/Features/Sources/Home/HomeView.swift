@@ -149,7 +149,12 @@ public struct HomeView: View {
             onSelectArtist(artist)
         } label: {
             VStack(spacing: 6) {
-                CoverArtPlaceholder(hue: artist.artworkHue, cornerRadius: 50)
+                CoverArtView(
+                    url: artist.images.url(minWidth: 300),
+                    hue: artist.artworkHue,
+                    cornerRadius: 50,
+                    initials: artist.initials
+                )
                     .frame(width: 100, height: 100)
                     .shadow(color: Theme.shadow.opacity(0.4), radius: 9, y: 6)
                 Text(artist.name)
