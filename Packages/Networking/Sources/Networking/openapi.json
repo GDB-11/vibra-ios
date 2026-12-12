@@ -1390,7 +1390,8 @@
       "ArtistResponse": {
         "required": [
           "id",
-          "name"
+          "name",
+          "image"
         ],
         "type": "object",
         "properties": {
@@ -1400,6 +1401,15 @@
           },
           "name": {
             "type": "string"
+          },
+          "image": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CoverImage"
+            }
           }
         }
       },

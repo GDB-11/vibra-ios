@@ -112,13 +112,15 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 
 ## Atajos, Siri y Spotlight
 
-Falta compilar y probar en Xcode (VIBR2-1163).
+Compila y las pruebas automatizadas pasan, pero falta verificarlo en ejecución (VIBR2-1163).
 
 - **Atajos:** "Reproducir", "Pausar" y "Reproducir canción" aparecen en la app Atajos sin configurar nada. Las frases de Siri en español están en `Vibra/Intents/VibraShortcuts.swift`; las frases en inglés, en `Vibra/AppShortcuts.xcstrings`, y las respuestas en inglés, en `Vibra/Localizable.xcstrings`. Los textos de la app siguen en español.
 - **Sin abrir la app:** los tres usan el mismo `PlaybackService`. "Reproducir" reanuda la canción abierta; si la app acaba de arrancar no hay ninguna y el atajo lo dice.
 - **Acceso:** decide el backend (decisión 009). Sin derecho, "Reproducir canción" pone la vista previa de 30 s y lo avisa; sin vista previa, solo avisa. No abre el muro de pago.
 - **Spotlight:** las canciones se indexan al iniciar sesión y se borran al cerrarla. Al tocar una se abre la app y se reproduce.
-- **Por verificar en el simulador:** qué funciona de Siri y Spotlight, el arranque en segundo plano y la Live Activity creada desde un atajo.
+- **Limitación del simulador (2026-12-12, iOS 26.5):** los atajos aparecen en la app Atajos, pero al ejecutarlos sale "Unable to run App Shortcut" y la consola muestra `Attempted to fetch Auto Shortcuts, but couldn't find the AppShortcutsProvider`. Otro desarrollador [informa lo mismo](https://developer.apple.com/forums/thread/836585) con el proyecto de ejemplo de Apple.
+- **Spotlight en el mismo simulador:** el indexado falla con `CSIndexErrorDomain -1000` (índice no disponible), así que las canciones no aparecen.
+- **Sin verificar:** la ejecución de los atajos, la búsqueda en Spotlight, Siri, el arranque en segundo plano y la Live Activity creada desde un atajo. Las pruebas automatizadas sí pasan.
 
 ## Backend
 
