@@ -3,8 +3,10 @@ import Domain
 import Playback
 
 // `AudioPlaybackIntent` permite al sistema iniciar el audio sin abrir la app.
+// Sin `nonisolated` explícito: no se admite con `@Parameter` ni `@Dependency`, y sus protocolos,
+// que son `Sendable`, ya dejan estos tipos fuera del actor principal.
 
-nonisolated struct PlayIntent: AudioPlaybackIntent {
+struct PlayIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Reproducir"
     static let description = IntentDescription("Reanuda la canción abierta en Vibra.")
 
@@ -19,7 +21,7 @@ nonisolated struct PlayIntent: AudioPlaybackIntent {
     }
 }
 
-nonisolated struct PauseIntent: AudioPlaybackIntent {
+struct PauseIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Pausar"
     static let description = IntentDescription("Pausa la canción que suena en Vibra.")
 
@@ -33,7 +35,7 @@ nonisolated struct PauseIntent: AudioPlaybackIntent {
     }
 }
 
-nonisolated struct PlayTrackIntent: AudioPlaybackIntent {
+struct PlayTrackIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Reproducir canción"
     static let description = IntentDescription("Reproduce una canción de Vibra.")
 
@@ -57,7 +59,7 @@ nonisolated struct PlayTrackIntent: AudioPlaybackIntent {
 }
 
 /// Al tocar una canción en Spotlight: abre la app y hace lo mismo que tocarla en una lista.
-nonisolated struct OpenTrackIntent: OpenIntent {
+struct OpenTrackIntent: OpenIntent {
     static let title: LocalizedStringResource = "Abrir canción"
 
     @Parameter(title: "Canción")

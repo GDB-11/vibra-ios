@@ -24,7 +24,7 @@ nonisolated struct TrackEntity: AppEntity, IndexedEntity {
     }
 }
 
-nonisolated struct TrackEntityQuery: EntityStringQuery {
+struct TrackEntityQuery: EntityStringQuery {
     @Dependency private var environment: AppEnvironment
 
     /// Atajos guarda solo el identificador y lo resuelve aquí al ejecutar.
