@@ -23,6 +23,7 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 | Ruta | Contenido |
 |---|---|
 | `Vibra/` | Objetivo delgado: composición (`AppEnvironment`), navegación (`Navigation/`) y Live Activity |
+| `Vibra/Intents/` | App Intents: atajos, `TrackEntity` e índice de Spotlight |
 | `VibraWidgets/` | Extensión con el widget "Reproduciendo ahora" y la Live Activity |
 | `Config/` | `Info.plist` parciales de la app (modo de fondo de audio) y de la extensión |
 | `Packages/Domain` | Modelos, protocolos de repositorio y datos de ejemplo (`Samples/`), sin dependencias |
@@ -105,9 +106,19 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 - **Live Activity:** abre una canción y bloquea el simulador (⌘L). También aparece en la Dynamic Island si el simulador la tiene. Se cierra al cerrar sesión.
 - Al terminar una canción (todavía no hay cola), el widget vuelve al estado vacío y la Live Activity se cierra; el minirreproductor la conserva para volver a empezar.
 - Tocar cualquiera de las dos abre el reproductor, siempre que haya sesión y una canción abierta.
-- Sus controles son solo visuales (harían falta App Intents). Los controles multimedia del sistema (reproducir, pausar y mover la posición) los da `PlaybackService`.
+- Sus controles son solo visuales (harían falta botones con App Intents). Los controles multimedia del sistema (reproducir, pausar y mover la posición) los da `PlaybackService`.
 - **App Group** `group.vibra.Vibra` (entitlements en `Vibra/Vibra.entitlements` y `VibraWidgets/VibraWidgets.entitlements`): la app guarda lo que suena con `NowPlayingStore` (`WidgetShared`) y recarga el widget con `WidgetCenter` solo cuando cambia la pista o el estado, para respetar el presupuesto de actualizaciones. Por eso el widget no tiene barra de avance.
 - **Portada:** la app descarga la portada del álbum que suena, la reduce a miniatura y la guarda en el App Group (`ArtworkStore`), porque las extensiones no pueden descargar imágenes. Mientras no está, el widget y la Live Activity muestran la portada provisional.
+
+## Atajos, Siri y Spotlight
+
+Falta compilar y probar en Xcode (VIBR2-1163).
+
+- **Atajos:** "Reproducir", "Pausar" y "Reproducir canción" aparecen en la app Atajos sin configurar nada. Las frases de Siri están en `Vibra/Intents/VibraShortcuts.swift`.
+- **Sin abrir la app:** los tres usan el mismo `PlaybackService`. "Reproducir" reanuda la canción abierta; si la app acaba de arrancar no hay ninguna y el atajo lo dice.
+- **Acceso:** decide el backend (decisión 009). Sin derecho, "Reproducir canción" pone la vista previa de 30 s y lo avisa; sin vista previa, solo avisa. No abre el muro de pago.
+- **Spotlight:** las canciones se indexan al iniciar sesión y se borran al cerrarla. Al tocar una se abre la app y se reproduce.
+- **Por verificar en el simulador:** qué funciona de Siri y Spotlight, el arranque en segundo plano y la Live Activity creada desde un atajo.
 
 ## Backend
 

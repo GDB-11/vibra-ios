@@ -61,6 +61,11 @@ public struct SampleTrackListRepository: TrackListRepository {
     public func tracks(cursor: String?) async throws -> Page<Track> {
         Page(items: isEmpty ? [] : SampleData.tracks)
     }
+
+    public func track(id: String) async throws -> Track {
+        guard let track = SampleData.tracks.first(where: { $0.id == id }) else { throw SampleNotFoundError() }
+        return track
+    }
 }
 
 public struct SampleSearchRepository: SearchRepository {

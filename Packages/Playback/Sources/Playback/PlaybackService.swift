@@ -105,6 +105,10 @@ public final class PlaybackService: PlaybackControlling {
         issue = nil
     }
 
+    public func waitUntilLoaded() async {
+        await loadTask?.value
+    }
+
     public func stop() {
         issue = nil
         loadTask?.cancel()

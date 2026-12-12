@@ -14,4 +14,6 @@ public protocol PlaybackControlling: AnyObject {
     func stop()
     /// Da por atendido `issue`.
     func clearIssue()
+    /// Espera a que se resuelva la última pista pedida. Al volver, `nowPlaying` e `issue` dicen qué pasó.
+    func waitUntilLoaded() async
 }

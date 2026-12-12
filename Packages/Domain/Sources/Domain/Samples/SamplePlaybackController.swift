@@ -20,6 +20,7 @@ public final class SamplePlaybackController: PlaybackControlling {
     public func togglePlayPause() {}
     public func skipToNext() {}
     public func skipToPrevious() {}
+    public func waitUntilLoaded() async {}
 
     public func stop() {
         issue = nil

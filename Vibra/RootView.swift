@@ -50,6 +50,14 @@ struct RootView: View {
             guard !Task.isCancelled else { return }
             artworkKey = key
         }
+        .onChange(of: router.phase) { previous, phase in
+            // Las canciones se pueden buscar en Spotlight solo con la sesión iniciada.
+            if phase == .main {
+                Task { await TrackSpotlightIndex.refresh(from: environment.tracks) }
+            } else if previous == .main {
+                Task { await TrackSpotlightIndex.remove() }
+            }
+        }
         .onOpenURL { handle($0) }
     }
 
@@ -57,8 +65,11 @@ struct RootView: View {
     private func followSession() async {
         // Se suscribe antes de restaurar para no perder ningún aviso.
         let expirations = await environment.auth.sessionExpirations()
-        if await environment.auth.restoreSession(), router.phase != .main {
-            router.enterApp()
+        if await environment.auth.restoreSession() {
+            if router.phase != .main { router.enterApp() }
+        } else {
+            // La sesión pudo caducar con la app cerrada.
+            await TrackSpotlightIndex.remove()
         }
         for await _ in expirations {
             environment.playback.stop()

@@ -1,13 +1,21 @@
 #if DEBUG
 import Store
 #endif
+import AppIntents
 import SwiftUI
 
 /// Punto de entrada de la app. El objetivo se mantiene delgado:
 /// composición, inyección de dependencias y navegación.
 @main
 struct VibraApp: App {
-    private let environment = AppEnvironment.live()
+    private let environment: AppEnvironment
+
+    init() {
+        let environment = AppEnvironment.live()
+        self.environment = environment
+        // Aquí y no en una vista: un atajo puede arrancar la app sin mostrar ninguna.
+        AppDependencyManager.shared.add(dependency: environment)
+    }
 
     var body: some Scene {
         WindowGroup {

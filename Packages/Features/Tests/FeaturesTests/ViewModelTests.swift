@@ -285,6 +285,8 @@ private struct StubTrackListRepository: TrackListRepository {
         guard let result = pages[cursor] else { throw ContentError.notFound }
         return try result.get()
     }
+
+    func track(id: String) async throws -> Track { throw ContentError.notFound }
 }
 
 private struct FailingCatalogRepository: CatalogRepository {

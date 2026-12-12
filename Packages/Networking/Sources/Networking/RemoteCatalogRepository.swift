@@ -30,6 +30,21 @@ public struct RemoteCatalogRepository: TrackListRepository, CatalogRepository {
         }
     }
 
+    public func track(id: String) async throws -> Track {
+        try await mappingContentErrors {
+            switch try await client.getTrack(path: .init(id: id)) {
+            case .ok(let ok):
+                return Track(try ok.body.json)
+            case .unauthorized:
+                throw await expireSession()
+            case .notFound:
+                throw ContentError.notFound
+            case .notModified, .badRequest, .internalServerError, .undocumented:
+                throw ContentError.unexpected
+            }
+        }
+    }
+
     public func artists(cursor: String?) async throws -> Page<Artist> {
         try await mappingContentErrors {
             switch try await client.listArtists(query: .init(limit: Self.pageSize, cursor: cursor)) {
