@@ -23,7 +23,7 @@ public struct SampleAuthRepository: AuthRepository {
 public struct SampleCatalogRepository: CatalogRepository {
     public init() {}
 
-    public func artists(cursor: String?) async throws -> Page<Artist> {
+    public func featuredArtists(cursor: String?) async throws -> Page<Artist> {
         Page(items: [SampleData.artist])
     }
 
@@ -32,7 +32,7 @@ public struct SampleCatalogRepository: CatalogRepository {
         return SampleData.artist
     }
 
-    public func albums(cursor: String?) async throws -> Page<Album> {
+    public func newReleases(cursor: String?) async throws -> Page<Album> {
         Page(items: SampleData.albums)
     }
 

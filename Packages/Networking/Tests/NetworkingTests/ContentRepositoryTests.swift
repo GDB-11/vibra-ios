@@ -152,10 +152,10 @@ struct RemoteCatalogArtistsAndAlbumsTests {
 
     @Test func traduceLaPaginaDeArtistas() async throws {
         let (repository, transport) = try makeRepository([
-            "listArtists": StubResponse(status: 200, body: #"{ "items": [\#(artistJSON)], "nextCursor": "siguiente" }"#)
+            "listFeaturedArtists": StubResponse(status: 200, body: #"{ "items": [\#(artistJSON)], "nextCursor": "siguiente" }"#)
         ])
 
-        let page = try await repository.artists(cursor: "anterior")
+        let page = try await repository.featuredArtists(cursor: "anterior")
 
         let artist = try #require(page.items.first)
         #expect(artist.id == artistID)
@@ -164,6 +164,22 @@ struct RemoteCatalogArtistsAndAlbumsTests {
         let path = try #require(transport.paths.first)
         #expect(path.contains("limit=20"))
         #expect(path.contains("cursor=anterior"))
+    }
+
+    @Test func traduceLasNovedades() async throws {
+        let (repository, transport) = try makeRepository([
+            "listNewReleases": StubResponse(status: 200, body: #"{ "items": [\#(albumJSON)], "nextCursor": null }"#)
+        ])
+
+        let page = try await repository.newReleases(cursor: nil)
+
+        let album = try #require(page.items.first)
+        #expect(album.id == albumID)
+        #expect(album.year == 2001)
+        #expect(album.isLocked)
+        #expect(page.nextCursor == nil)
+        let path = try #require(transport.paths.first)
+        #expect(path.contains("/v1/albums/new-releases"))
     }
 
     @Test(arguments: [#""image": null"#, #""image": []"#])
@@ -282,10 +298,10 @@ struct RemoteCatalogArtistsAndAlbumsTests {
     }
 
     @Test func unErrorDelServidorEsInesperado() async throws {
-        let (repository, _) = try makeRepository(["listAlbums": StubResponse(status: 500)])
+        let (repository, _) = try makeRepository(["listNewReleases": StubResponse(status: 500)])
 
         await #expect(throws: ContentError.unexpected) {
-            _ = try await repository.albums(cursor: nil)
+            _ = try await repository.newReleases(cursor: nil)
         }
     }
 
@@ -306,7 +322,7 @@ struct RemoteCatalogArtistsAndAlbumsTests {
         let repository = RemoteCatalogRepository(connection: try makeConnection(ContentTransport(isOffline: true)))
 
         await #expect(throws: ContentError.offline) {
-            _ = try await repository.artists(cursor: nil)
+            _ = try await repository.featuredArtists(cursor: nil)
         }
     }
 }

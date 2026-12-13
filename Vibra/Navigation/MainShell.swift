@@ -64,9 +64,8 @@ struct MainShell: View {
 
     private var header: some View {
         HStack {
-            Text(String(localized: "Vibra"))
-                .font(.title2.bold())
-                .foregroundStyle(.white)
+            AeroLogo(size: 36, showsShine: false)
+                .accessibilityRepresentation { Text(String(localized: "Vibra")) }
             Spacer()
             Button {
                 router.present(.paywall)
@@ -86,13 +85,15 @@ struct MainShell: View {
         case .home:
             HomeView(
                 viewModel: HomeViewModel(
-                    repository: environment.tracks,
                     catalog: environment.catalog,
+                    tracks: environment.tracks,
+                    billing: environment.billing,
                     entitlements: environment.entitlements
                 ),
                 onSelectTrack: { open($0) },
                 onSelectAlbum: { router.push(.album(id: $0.id)) },
-                onSelectArtist: { router.push(.artist(id: $0.id)) }
+                onSelectArtist: { router.push(.artist(id: $0.id)) },
+                onShowAll: { router.push(.shelf($0)) }
             )
         case .search:
             SearchView(
@@ -139,6 +140,19 @@ struct MainShell: View {
             ArtistView(
                 viewModel: ArtistViewModel(artistID: id, catalog: environment.catalog, entitlements: environment.entitlements),
                 onSelectAlbum: { router.push(.album(id: $0.id)) }
+            )
+        case .shelf(let shelf):
+            ShelfView(
+                viewModel: ShelfViewModel(
+                    shelf: shelf,
+                    catalog: environment.catalog,
+                    tracks: environment.tracks,
+                    billing: environment.billing,
+                    entitlements: environment.entitlements
+                ),
+                onSelectTrack: { open($0) },
+                onSelectAlbum: { router.push(.album(id: $0.id)) },
+                onSelectArtist: { router.push(.artist(id: $0.id)) }
             )
         case .playlist(let id):
             PlaylistDetailView(

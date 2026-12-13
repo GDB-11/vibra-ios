@@ -225,21 +225,28 @@ struct BillingViewModelTests {
     @Test func theLocksComeFromTheBackendNotFromTheEntitlements() async throws {
         let repository = ChangingCatalogRepository()
         let viewModel = HomeViewModel(
-            repository: SampleTrackListRepository(),
             catalog: repository,
+            tracks: SampleTrackListRepository(),
+            billing: SampleBillingRepository(),
             entitlements: spy
         )
         await viewModel.load()
-        #expect(viewModel.albums.map(\.isLocked) == [true])
+        #expect(lockedFlags(viewModel) == [true])
 
         // Los derechos por sí solos no abren nada: hace falta que el backend lo diga al recargar.
         spy.entitlements = owned
-        #expect(viewModel.albums.map(\.isLocked) == [true])
+        #expect(lockedFlags(viewModel) == [true])
         #expect(viewModel.currentEntitlements == owned)
 
         await repository.unlock()
         await viewModel.load()
-        #expect(viewModel.albums.map(\.isLocked) == [false])
+        #expect(lockedFlags(viewModel) == [false])
+    }
+
+    private func lockedFlags(_ viewModel: HomeViewModel) -> [Bool] {
+        viewModel.shelf(.newReleases).items.compactMap { item in
+            if case .album(let album) = item { album.isLocked } else { nil }
+        }
     }
 
     // MARK: - Cuenta
@@ -348,9 +355,9 @@ private struct ChangingCatalogRepository: CatalogRepository {
         )
     }
 
-    func artists(cursor: String?) async throws -> Page<Artist> { Page(items: []) }
+    func featuredArtists(cursor: String?) async throws -> Page<Artist> { Page(items: []) }
     func artist(id: String) async throws -> Artist { throw ContentError.notFound }
-    func albums(cursor: String?) async throws -> Page<Album> { Page(items: [await album()]) }
+    func newReleases(cursor: String?) async throws -> Page<Album> { Page(items: [await album()]) }
     func albums(artistID: String, cursor: String?) async throws -> Page<Album> { Page(items: [await album()]) }
     func album(id: String) async throws -> Album { await album() }
     func tracks(albumID: String) async throws -> [Track] { [] }

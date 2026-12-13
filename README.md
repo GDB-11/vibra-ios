@@ -4,7 +4,7 @@ App nativa de streaming de música (SwiftUI, Swift 6) para un curso de iOS. *Tod
 
 ## Estado actual
 
-Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, la lista de pistas de Inicio y la reproducción usan el backend. Buscar y Biblioteca siguen con datos de ejemplo ("Me gusta" envía la intención, pero no cambia nada). El muro de pago, las hojas de compra y la cuenta están conectados a StoreKit y al backend ([detalle](#compras-y-suscripción-en-pantalla)); este cambio se escribió sin poder compilarlo y está pendiente de comprobar en Xcode (VIBR2-1130). Las canciones de ejemplo no existen en el backend, así que al tocarlas se muestra un error de reproducción.
+Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, los estantes de Inicio y la reproducción usan el backend. Buscar y Biblioteca siguen con datos de ejemplo ("Me gusta" envía la intención, pero no cambia nada). El muro de pago, las hojas de compra y la cuenta están conectados a StoreKit y al backend ([detalle](#compras-y-suscripción-en-pantalla)); este cambio se escribió sin poder compilarlo y está pendiente de comprobar en Xcode (VIBR2-1130). Las canciones de ejemplo no existen en el backend, así que al tocarlas se muestra un error de reproducción.
 
 El reproductor (`PlaybackService`) tiene audio en segundo plano. Todavía no hay cola, así que saltar de canción no hace nada. Si el audio falla a mitad de una pista, se avisa y al pulsar reproducir se pide otra URL y se empieza desde el principio.
 
@@ -41,8 +41,8 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 | Pantalla | Cómo llegar |
 |---|---|
 | Portada y acceso | Al abrir la app; "Comenzar" y después "Entrar" o "Crear cuenta" (necesita el backend). Con una sesión guardada se entra directamente |
-| Inicio, Buscar, Biblioteca, Cuenta | Barra de pestañas. Inicio muestra las pistas del backend |
-| Artista y álbum | Sin acceso hasta que Inicio cargue artistas y álbumes de la API (VIBR2-1148) |
+| Inicio, Buscar, Biblioteca, Cuenta | Barra de pestañas. Inicio muestra los estantes «Novedades», «Artistas destacados» y «Tus compras» del backend, cada uno con «Ver todo» (VIBR2-1186); necesita el contrato v0.13.0 |
+| Artista y álbum | Se abren desde los estantes de Inicio y desde «Ver todo» |
 | Lista de reproducción | Biblioteca → Listas |
 | Reproductor y minirreproductor | Tocar una canción |
 | Contenido bloqueado | Tocar una canción sin tener derecho a ella |

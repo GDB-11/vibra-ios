@@ -45,9 +45,9 @@ public struct RemoteCatalogRepository: TrackListRepository, CatalogRepository {
         }
     }
 
-    public func artists(cursor: String?) async throws -> Page<Artist> {
+    public func featuredArtists(cursor: String?) async throws -> Page<Artist> {
         try await mappingContentErrors {
-            switch try await client.listArtists(query: .init(limit: Self.pageSize, cursor: cursor)) {
+            switch try await client.listFeaturedArtists(query: .init(limit: Self.pageSize, cursor: cursor)) {
             case .ok(let ok):
                 let page = try ok.body.json
                 return Page(items: page.items.map { Artist($0) }, nextCursor: page.nextCursor)
@@ -74,9 +74,9 @@ public struct RemoteCatalogRepository: TrackListRepository, CatalogRepository {
         }
     }
 
-    public func albums(cursor: String?) async throws -> Page<Album> {
+    public func newReleases(cursor: String?) async throws -> Page<Album> {
         try await mappingContentErrors {
-            switch try await client.listAlbums(query: .init(limit: Self.pageSize, cursor: cursor)) {
+            switch try await client.listNewReleases(query: .init(limit: Self.pageSize, cursor: cursor)) {
             case .ok(let ok):
                 let page = try ok.body.json
                 return Page(items: page.items.map { Album($0) }, nextCursor: page.nextCursor)
