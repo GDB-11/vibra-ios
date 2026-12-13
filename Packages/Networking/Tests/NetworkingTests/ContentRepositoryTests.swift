@@ -166,6 +166,36 @@ struct RemoteCatalogArtistsAndAlbumsTests {
         #expect(path.contains("cursor=anterior"))
     }
 
+    @Test func traduceLaBusquedaAgrupadaPorTipo() async throws {
+        let body = """
+        {
+          "artists": { "items": [\(artistJSON)], "nextCursor": null },
+          "albums": { "items": [\(albumJSON)], "nextCursor": "siguiente" },
+          "tracks": { "items": [], "nextCursor": null }
+        }
+        """
+        let (repository, transport) = try makeRepository(["search": StubResponse(status: 200, body: body)])
+
+        let results = try await repository.search(query: "uno")
+
+        #expect(results.artists.map(\.id) == [artistID])
+        #expect(results.albums.map(\.id) == [albumID])
+        #expect(results.albums.first?.isLocked == true)
+        #expect(results.tracks.isEmpty)
+        let path = try #require(transport.paths.first)
+        #expect(path.contains("/v1/search"))
+        #expect(path.contains("q=uno"))
+        #expect(path.contains("limit=10"))
+    }
+
+    @Test func unaBusquedaRechazadaEsUnFallo() async throws {
+        let (repository, _) = try makeRepository(["search": StubResponse(status: 400)])
+
+        await #expect(throws: ContentError.unexpected) {
+            _ = try await repository.search(query: "uno")
+        }
+    }
+
     @Test func traduceLasNovedades() async throws {
         let (repository, transport) = try makeRepository([
             "listNewReleases": StubResponse(status: 200, body: #"{ "items": [\#(albumJSON)], "nextCursor": null }"#)

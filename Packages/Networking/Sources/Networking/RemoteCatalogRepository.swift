@@ -2,9 +2,11 @@ import Domain
 import Foundation
 import OpenAPIRuntime
 
-/// Catálogo contra `vibra-backend`: pistas (VIBR2-1090), artistas y álbumes (VIBR2-1149).
-public struct RemoteCatalogRepository: TrackListRepository, CatalogRepository {
+/// Catálogo contra `vibra-backend`: pistas (VIBR2-1090), artistas y álbumes (VIBR2-1149) y búsqueda (VIBR2-1196).
+public struct RemoteCatalogRepository: TrackListRepository, CatalogRepository, SearchRepository {
     private static let pageSize: Int32 = 20
+    /// Máximo de resultados por tipo en una búsqueda (el backend admite de 1 a 20).
+    private static let searchLimit: Int32 = 10
     /// Tope de páginas al reunir las pistas de un álbum, para no pedir sin fin si el cursor no avanza.
     private static let maxAlbumTrackPages = 10
 
@@ -148,6 +150,24 @@ public struct RemoteCatalogRepository: TrackListRepository, CatalogRepository {
                 throw await expireSession()
             case .notFound:
                 throw ContentError.notFound
+            case .notModified, .badRequest, .internalServerError, .undocumented:
+                throw ContentError.unexpected
+            }
+        }
+    }
+
+    public func search(query: String) async throws -> SearchResults {
+        try await mappingContentErrors {
+            switch try await client.search(query: .init(q: query, limit: Self.searchLimit)) {
+            case .ok(let ok):
+                let results = try ok.body.json
+                return SearchResults(
+                    artists: results.artists.items.map { Artist($0) },
+                    albums: results.albums.items.map { Album($0) },
+                    tracks: results.tracks.items.map { Track($0) }
+                )
+            case .unauthorized:
+                throw await expireSession()
             case .notModified, .badRequest, .internalServerError, .undocumented:
                 throw ContentError.unexpected
             }

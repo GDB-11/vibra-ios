@@ -4,7 +4,7 @@ App nativa de streaming de música (SwiftUI, Swift 6) para un curso de iOS. *Tod
 
 ## Estado actual
 
-Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, los estantes de Inicio y la reproducción usan el backend. Buscar y Biblioteca siguen con datos de ejemplo ("Me gusta" envía la intención, pero no cambia nada). El muro de pago, las hojas de compra y la cuenta están conectados a StoreKit y al backend ([detalle](#compras-y-suscripción-en-pantalla)); este cambio se escribió sin poder compilarlo y está pendiente de comprobar en Xcode (VIBR2-1130). Las canciones de ejemplo no existen en el backend, así que al tocarlas se muestra un error de reproducción.
+Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, los estantes de Inicio y la reproducción usan el backend. Buscar usa el backend; este cambio se escribió sin poder compilarlo y está pendiente de comprobar en Xcode (VIBR2-1195). Biblioteca sigue con datos de ejemplo ("Me gusta" envía la intención, pero no cambia nada). El muro de pago, las hojas de compra y la cuenta están conectados a StoreKit y al backend ([detalle](#compras-y-suscripción-en-pantalla)); este cambio se escribió sin poder compilarlo y está pendiente de comprobar en Xcode (VIBR2-1130). Las canciones de ejemplo no existen en el backend, así que al tocarlas se muestra un error de reproducción.
 
 El reproductor (`PlaybackService`) tiene audio en segundo plano. Todavía no hay cola, así que saltar de canción no hace nada. Si el audio falla a mitad de una pista, se avisa y al pulsar reproducir se pide otra URL y se empieza desde el principio.
 
@@ -42,7 +42,7 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 |---|---|
 | Portada y acceso | Al abrir la app; "Comenzar" y después "Entrar" o "Crear cuenta" (necesita el backend). Con una sesión guardada se entra directamente |
 | Inicio, Buscar, Biblioteca, Cuenta | Barra de pestañas. Inicio muestra los estantes «Novedades», «Artistas destacados» y «Tus compras» del backend, cada uno con «Ver todo» (VIBR2-1186); necesita el contrato v0.13.0 |
-| Artista y álbum | Se abren desde los estantes de Inicio y desde «Ver todo» |
+| Artista y álbum | Se abren desde los estantes de Inicio, desde «Ver todo» y desde los resultados de Buscar |
 | Lista de reproducción | Biblioteca → Listas |
 | Reproductor y minirreproductor | Tocar una canción |
 | Contenido bloqueado | Tocar una canción sin tener derecho a ella |
@@ -141,7 +141,7 @@ Para usar el simulador desde Linux, en el navegador, ver [Probar Vibra en el sim
 
 ## Pruebas
 
-`FeaturesTests` cubre los ViewModels con los datos de ejemplo. Los paquetes son solo para iOS, así que `swift test` en macOS no sirve:
+`FeaturesTests` cubre los ViewModels con los datos de ejemplo y dobles de prueba. Los paquetes son solo para iOS, así que `swift test` en macOS no sirve:
 
 ```bash
 cd Packages/Features
@@ -155,7 +155,7 @@ cd Packages/Playback
 xcodebuild -scheme Playback -destination 'platform=iOS Simulator,name=<simulador>' test
 ```
 
-`NetworkingTests` cubre la renovación de tokens, el middleware, la lista de pistas, la reproducción, las transacciones de StoreKit y las fechas, sin red ni llavero:
+`NetworkingTests` cubre la renovación de tokens, el middleware, la lista de pistas, la búsqueda, la reproducción, las transacciones de StoreKit y las fechas, sin red ni llavero:
 
 ```bash
 cd Packages/Networking
@@ -177,6 +177,6 @@ xcodebuild -scheme Store -destination 'platform=iOS Simulator,name=<simulador>' 
 
 La copia actual corresponde a la entrada v0.8.2 del `CHANGELOG.md` de `vibra-contracts`. Antes de sincronizar, revisa ese registro: una respuesta nueva obliga a actualizar los `switch` sobre el cliente generado.
 
-De sus operaciones, la app usa `register`, `login`, `refreshSession`, `getCurrentUser`, `listTracks`, `getTrackStream` (con el `403` y su `previewUrl`), `registerStoreKitTransaction`, `getEntitlements` y `cancelSubscription`. Artistas, álbumes y planes están en el contrato, pero todavía no se han integrado.
+De sus operaciones, la app usa `register`, `login`, `refreshSession`, `getCurrentUser`, `listTracks`, `search`, `getTrackStream` (con el `403` y su `previewUrl`), `registerStoreKitTransaction`, `getEntitlements` y `cancelSubscription`. Artistas, álbumes y planes están en el contrato, pero todavía no se han integrado.
 
 `register`, `login` y `refreshSession` pueden responder `429` al superar el límite de solicitudes: la app pide esperar y conserva la sesión.

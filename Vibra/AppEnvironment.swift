@@ -22,8 +22,8 @@ struct AppEnvironment {
     /// Compras con StoreKit. `nil` en las vistas previas.
     let purchases: PurchaseService?
 
-    /// La app: cuentas, lista de pistas, reproducción y registro de compras contra el backend;
-    /// el resto todavía usa datos de ejemplo.
+    /// La app: cuentas, catálogo, búsqueda, reproducción y compras contra el backend;
+    /// la biblioteca todavía usa datos de ejemplo.
     @MainActor
     static func live() -> AppEnvironment {
         // Una sola conexión, para que todos compartan la renovación de la sesión.
@@ -46,6 +46,7 @@ struct AppEnvironment {
             auth: RemoteAuthRepository(connection: connection),
             tracks: catalog,
             catalog: catalog,
+            search: catalog,
             streaming: RemoteStreamingRepository(connection: connection),
             billing: billing,
             entitlements: entitlements,
@@ -60,6 +61,7 @@ struct AppEnvironment {
             auth: SampleAuthRepository(),
             tracks: SampleTrackListRepository(),
             catalog: SampleCatalogRepository(),
+            search: SampleSearchRepository(),
             streaming: SampleStreamingRepository(),
             billing: SampleBillingRepository(),
             entitlements: SampleEntitlements()
@@ -79,6 +81,7 @@ struct AppEnvironment {
         auth: any AuthRepository,
         tracks: any TrackListRepository,
         catalog: any CatalogRepository,
+        search: any SearchRepository,
         streaming: any StreamingRepository,
         billing: any BillingRepository,
         entitlements: any EntitlementsProviding,
@@ -88,7 +91,7 @@ struct AppEnvironment {
             auth: auth,
             tracks: tracks,
             catalog: catalog,
-            search: SampleSearchRepository(),
+            search: search,
             library: SampleLibraryRepository(),
             streaming: streaming,
             billing: billing,

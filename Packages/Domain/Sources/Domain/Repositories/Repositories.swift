@@ -32,8 +32,11 @@ public protocol CatalogRepository: Sendable {
     func tracks(albumID: String) async throws -> [Track]
 }
 
+/// Búsqueda en el catálogo. Los fallos llegan como `ContentError`.
 public protocol SearchRepository: Sendable {
-    func searchTracks(query: String, cursor: String?) async throws -> Page<Track>
+    /// Como máximo unos pocos resultados por tipo, del más parecido al menos.
+    /// El backend exige entre 2 y 100 caracteres.
+    func search(query: String) async throws -> SearchResults
 }
 
 public protocol LibraryRepository: Sendable {

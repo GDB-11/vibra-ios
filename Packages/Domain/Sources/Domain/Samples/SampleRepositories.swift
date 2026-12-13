@@ -75,12 +75,14 @@ public struct SampleSearchRepository: SearchRepository {
         self.isEmpty = isEmpty
     }
 
-    /// Ignora la consulta: la lista es fija.
-    public func searchTracks(query: String, cursor: String?) async throws -> Page<Track> {
-        let results = [0, 2, 5, 9, 13, 17, 21, 23].compactMap { index in
-            SampleData.tracks.indices.contains(index) ? SampleData.tracks[index] : nil
-        }
-        return Page(items: isEmpty ? [] : results)
+    /// Filtra los datos de ejemplo sin distinguir mayúsculas ni tildes.
+    public func search(query: String) async throws -> SearchResults {
+        guard !isEmpty else { return SearchResults() }
+        return SearchResults(
+            artists: [SampleData.artist].filter { $0.name.localizedStandardContains(query) },
+            albums: SampleData.albums.filter { $0.title.localizedStandardContains(query) },
+            tracks: SampleData.tracks.filter { $0.title.localizedStandardContains(query) }
+        )
     }
 }
 

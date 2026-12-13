@@ -97,8 +97,10 @@ struct MainShell: View {
             )
         case .search:
             SearchView(
-                viewModel: SearchViewModel(repository: environment.search),
-                onSelectTrack: { open($0) }
+                viewModel: SearchViewModel(repository: environment.search, entitlements: environment.entitlements),
+                onSelectTrack: { open($0) },
+                onSelectAlbum: { router.push(.album(id: $0.id)) },
+                onSelectArtist: { router.push(.artist(id: $0.id)) }
             )
         case .library:
             LibraryView(
