@@ -1,5 +1,6 @@
 import Domain
 import Foundation
+import HomeFeature
 import Observation
 
 nonisolated enum AppPhase {
@@ -38,6 +39,7 @@ nonisolated enum Route: Hashable {
     case album(id: String)
     case artist(id: String)
     case playlist(id: String)
+    case shelf(HomeShelf)
 }
 
 /// Hojas que se presentan sobre las pestañas.
