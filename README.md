@@ -4,7 +4,7 @@ App nativa de streaming de música (SwiftUI, Swift 6) para un curso de iOS. *Tod
 
 ## Estado actual
 
-Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, los estantes de Inicio y la reproducción usan el backend. Buscar usa el backend; este cambio se escribió sin poder compilarlo y está pendiente de comprobar en Xcode (VIBR2-1195). Biblioteca sigue con datos de ejemplo ("Me gusta" envía la intención, pero no cambia nada). El muro de pago, las hojas de compra y la cuenta están conectados a StoreKit y al backend ([detalle](#compras-y-suscripción-en-pantalla)); este cambio se escribió sin poder compilarlo y está pendiente de comprobar en Xcode (VIBR2-1130). Las canciones de ejemplo no existen en el backend, así que al tocarlas se muestra un error de reproducción.
+Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, los estantes de Inicio y la reproducción usan el backend. Buscar también (VIBR2-1195). Biblioteca sigue con datos de ejemplo ("Me gusta" envía la intención, pero no cambia nada). El muro de pago, las hojas de compra y la cuenta están conectados a StoreKit y al backend (detalle); este cambio se escribió sin poder compilarlo y está pendiente de comprobar en Xcode (VIBR2-1130). Las canciones de ejemplo no existen en el backend, así que al tocarlas se muestra un error de reproducción.
 
 El reproductor (`PlaybackService`) tiene audio en segundo plano. Todavía no hay cola, así que saltar de canción no hace nada. Si el audio falla a mitad de una pista, se avisa y al pulsar reproducir se pide otra URL y se empieza desde el principio.
 
