@@ -163,6 +163,23 @@ public struct Playlist: Identifiable, Hashable, Sendable {
     }
 }
 
+/// Resultados de una búsqueda, agrupados por tipo.
+public struct SearchResults: Hashable, Sendable {
+    public let artists: [Artist]
+    public let albums: [Album]
+    public let tracks: [Track]
+
+    public init(artists: [Artist] = [], albums: [Album] = [], tracks: [Track] = []) {
+        self.artists = artists
+        self.albums = albums
+        self.tracks = tracks
+    }
+
+    public var isEmpty: Bool {
+        artists.isEmpty && albums.isEmpty && tracks.isEmpty
+    }
+}
+
 /// Página de resultados con paginación por cursor.
 public struct Page<Item: Sendable>: Sendable {
     public let items: [Item]
