@@ -4,7 +4,7 @@ App nativa de streaming de música (SwiftUI, Swift 6) para un curso de iOS. *Tod
 
 ## Estado actual
 
-Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, los estantes de Inicio y la reproducción usan el backend. Buscar también (VIBR2-1195). Biblioteca (listas, me gusta e historial) usa el backend (VIBR2-1215); este cambio se escribió sin poder compilarlo y está pendiente de comprobar en Xcode. El muro de pago, las hojas de compra y la cuenta están conectados a StoreKit y al backend ([detalle](#compras-y-suscripción-en-pantalla)); este cambio se escribió sin poder compilarlo y está pendiente de comprobar en Xcode (VIBR2-1130).
+Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, los estantes de Inicio y la reproducción usan el backend. Buscar también (VIBR2-1195). Biblioteca (listas, me gusta e historial) usa el backend (VIBR2-1215); compila, pero falta comprobarlo en el simulador. El muro de pago, las hojas de compra y la cuenta están conectados a StoreKit y al backend ([detalle](#compras-y-suscripción-en-pantalla)); este cambio se escribió sin poder compilarlo y está pendiente de comprobar en Xcode (VIBR2-1130).
 
 El historial lo envía `PlaybackService` al terminar una canción, al cambiar a otra o al detenerla: cuenta los segundos escuchados, no la posición. Las vistas previas no se registran, y se pierde lo que suene al cerrar la app o la sesión. Las listas se crean desde «Añadir a una lista» en el menú de una canción; renombrarlas, borrarlas, ordenarlas o quitar canciones todavía no se puede desde la app.
 

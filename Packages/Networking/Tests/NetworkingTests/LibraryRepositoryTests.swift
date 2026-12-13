@@ -32,7 +32,8 @@ private struct StubTransport: ClientTransport {
         baseURL: URL,
         operationID: String
     ) async throws -> (HTTPResponse, HTTPBody?) {
-        let response = HTTPResponse(status: .init(code: status), headerFields: [.contentType: "application/json"])
+        let contentType = status < 300 ? "application/json" : "application/problem+json"
+        let response = HTTPResponse(status: .init(code: status), headerFields: [.contentType: contentType])
         return (response, HTTPBody(body))
     }
 }
@@ -65,7 +66,7 @@ struct RemoteLibraryRepositoryTests {
     }
 
     @Test func unaListaLlenaSeDistingue() async throws {
-        let repository = try makeRepository(status: 409)
+        let repository = try makeRepository(status: 409, body: "{}")
 
         await #expect(throws: PlaylistFullError.self) {
             try await repository.addTrack(
