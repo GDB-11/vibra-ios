@@ -57,6 +57,10 @@ public struct CoverArtView: View {
     private let cornerRadius: CGFloat
     private let caption: String?
     private let initials: String?
+    /// Reintentos de la descarga actual. Cambiarlo crea un `AsyncImage` nuevo.
+    @State private var attempt = 0
+
+    private static let maxRetries = 3
 
     public init(url: URL?, hue: Int, cornerRadius: CGFloat = 14, caption: String? = nil, initials: String? = nil) {
         self.url = url
@@ -82,18 +86,33 @@ public struct CoverArtView: View {
             }
             .overlay {
                 if let url {
-                    AsyncImage(url: url) { image in
-                        image
-                            .resizable()
-                            .scaledToFill()
-                    } placeholder: {
-                        Color.clear
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                        } else if phase.error != nil {
+                            // `AsyncImage` no reintenta solo, y una fila que cambia mientras no se ve
+                            // puede quedarse con la descarga fallida o cancelada.
+                            Color.clear.task { await retry() }
+                        } else {
+                            Color.clear
+                        }
                     }
+                    .id(attempt)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
                     .accessibilityHidden(true)
                 }
             }
+            .onChange(of: url) { attempt = 0 }
+    }
+
+    private func retry() async {
+        guard attempt < Self.maxRetries else { return }
+        // La espera se cancela si la vista deja de verse.
+        guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+        attempt += 1
     }
 }
 
