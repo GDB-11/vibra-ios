@@ -163,6 +163,30 @@ public struct Playlist: Identifiable, Hashable, Sendable {
     }
 }
 
+/// Una canción dentro de una lista. Una pista puede repetirse, así que cada entrada tiene su propio ID.
+public struct PlaylistEntry: Identifiable, Hashable, Sendable {
+    public let id: String
+    public let track: Track
+
+    public init(id: String, track: Track) {
+        self.id = id
+        self.track = track
+    }
+}
+
+/// Una reproducción registrada en el historial.
+public struct PlayEvent: Identifiable, Hashable, Sendable {
+    public let id: String
+    public let track: Track
+    public let playedAt: Date
+
+    public init(id: String, track: Track, playedAt: Date) {
+        self.id = id
+        self.track = track
+        self.playedAt = playedAt
+    }
+}
+
 /// Resultados de una búsqueda, agrupados por tipo.
 public struct SearchResults: Hashable, Sendable {
     public let artists: [Artist]

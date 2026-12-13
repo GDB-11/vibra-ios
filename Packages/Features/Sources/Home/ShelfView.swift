@@ -90,7 +90,8 @@ public struct ShelfView: View {
                         title: track.title,
                         subtitle: track.artistName,
                         duration: track.durationSeconds.formattedAsTrackTime,
-                        isLocked: track.isLocked
+                        isLocked: track.isLocked,
+                        trackID: track.id
                     ) {
                         onSelectTrack(track)
                     }

@@ -30,80 +30,65 @@ public struct LibraryView: View {
             .padding(.horizontal, 20)
             .padding(.top, 8)
 
-            AsyncContentView(value: viewModel.state.value, hasFailed: viewModel.state.hasFailed) {
-                await viewModel.load()
-            } content: { content in
-                ScrollView {
-                    LazyVStack(spacing: 10) {
-                        switch viewModel.section {
-                        case .playlists:
-                            playlistList(content.playlists)
-                        case .likes:
-                            trackList(
-                                content.likedTracks,
-                                emptyMessage: String(localized: "Toca el corazón en una canción para guardarla aquí.")
-                            )
-                        case .history:
-                            trackList(content.history, emptyMessage: String(localized: "Aún no has reproducido nada."))
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 6)
-                }
-            }
-            .frame(maxHeight: .infinity)
+            sectionContent
+                .frame(maxHeight: .infinity)
         }
         .background { AeroBackground() }
         .task { await viewModel.load() }
+        .onChange(of: viewModel.section) {
+            Task { await viewModel.loadCurrentSection() }
+        }
+        .onChange(of: viewModel.likesChangeCount) {
+            Task { await viewModel.likedTracks.load() }
+        }
+        .onChange(of: viewModel.currentEntitlements) { old, new in
+            // Tras comprar, restaurar o cancelar, el backend devuelve los candados nuevos.
+            guard old != nil, new != nil else { return }
+            Task { await viewModel.load() }
+        }
     }
 
     @ViewBuilder
-    private func playlistList(_ playlists: [Playlist]) -> some View {
-        ForEach(playlists) { playlist in
-            Button {
-                onSelectPlaylist(playlist)
-            } label: {
-                HStack(spacing: 12) {
-                    CoverArtPlaceholder(hue: playlist.artworkHue, cornerRadius: 11)
-                        .frame(width: 52, height: 52)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(playlist.name)
-                            .font(.subheadline.bold())
-                            .foregroundStyle(.white)
-                        Text(String(localized: "\(playlist.trackCount) canciones"))
-                            .font(.caption)
-                            .foregroundStyle(Theme.tertiaryText)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.bold())
-                        .foregroundStyle(Theme.tertiaryText)
+    private var sectionContent: some View {
+        switch viewModel.section {
+        case .playlists:
+            PagedListView(list: viewModel.playlists, emptyMessage: String(localized: "Aún no tienes listas.")) {
+                EmptyView()
+            } row: { playlist in
+                PlaylistRow(playlist: playlist) {
+                    onSelectPlaylist(playlist)
                 }
-                .padding(10)
-                .contentShape(Rectangle())
-                .aeroCard(.subtle, cornerRadius: 15)
             }
-            .buttonStyle(.plain)
-        }
-        if playlists.isEmpty {
-            EmptyStateView(String(localized: "Aún no tienes listas."))
+        case .likes:
+            PagedListView(
+                list: viewModel.likedTracks,
+                emptyMessage: String(localized: "Toca el corazón en una canción para guardarla aquí.")
+            ) {
+                EmptyView()
+            } row: { track in
+                row(track, subtitle: "\(track.artistName) · \(track.albumTitle)")
+            }
+        case .history:
+            PagedListView(list: viewModel.history, emptyMessage: String(localized: "Aún no has reproducido nada.")) {
+                EmptyView()
+            } row: { event in
+                row(
+                    event.track,
+                    subtitle: "\(event.track.artistName) · \(event.playedAt.formatted(date: .abbreviated, time: .shortened))"
+                )
+            }
         }
     }
 
-    @ViewBuilder
-    private func trackList(_ tracks: [Track], emptyMessage: String) -> some View {
-        ForEach(tracks) { track in
-            TrackRow(
-                leading: .artwork(hue: track.artworkHue),
-                title: track.title,
-                subtitle: track.albumTitle,
-                isLocked: track.isLocked
-            ) {
-                onSelectTrack(track)
-            }
-        }
-        if tracks.isEmpty {
-            EmptyStateView(emptyMessage)
+    private func row(_ track: Track, subtitle: String) -> some View {
+        TrackRow(
+            leading: .cover(url: track.coverURL, hue: track.artworkHue),
+            title: track.title,
+            subtitle: subtitle,
+            isLocked: track.isLocked,
+            trackID: track.id
+        ) {
+            onSelectTrack(track)
         }
     }
 }

@@ -19,6 +19,8 @@ func mappingContentErrors<Value: Sendable>(
         switch cause {
         case let contentError as ContentError:
             throw contentError
+        case let fullError as PlaylistFullError:
+            throw fullError
         case let authError as AuthError where authError == .sessionExpired:
             throw ContentError.sessionExpired
         case let authError as AuthError where authError == .tooManyRequests:

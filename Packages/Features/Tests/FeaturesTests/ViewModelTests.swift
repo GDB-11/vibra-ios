@@ -61,7 +61,7 @@ struct ViewModelTests {
     @Test func soloLosFallosDeReproduccionTienenAviso() throws {
         let track = try #require(SampleData.tracks.first)
         let playback = SamplePlaybackController(issue: .failed(track: track, reason: .notFound))
-        let viewModel = PlayerViewModel(playback: playback, library: SampleLibraryRepository())
+        let viewModel = PlayerViewModel(playback: playback, likes: LikesStore(repository: SampleLibraryRepository()))
 
         #expect(PlayerViewModel.failureMessage(for: viewModel.issue) != nil)
         #expect(PlayerViewModel.failureMessage(for: .locked(track: track, hasPreview: true)) == nil)
@@ -82,8 +82,7 @@ struct ViewModelTests {
     @Test func albumInexistenteTerminaEnError() async {
         let viewModel = AlbumDetailViewModel(
             albumID: "no-existe",
-            catalog: SampleCatalogRepository(),
-            library: SampleLibraryRepository()
+            catalog: SampleCatalogRepository()
         )
 
         await viewModel.load()
@@ -112,8 +111,7 @@ struct ViewModelTests {
     @Test func albumMuestraElErrorDelServidor() async {
         let viewModel = AlbumDetailViewModel(
             albumID: "x",
-            catalog: FailingCatalogRepository(error: .sessionExpired),
-            library: SampleLibraryRepository()
+            catalog: FailingCatalogRepository(error: .sessionExpired)
         )
 
         await viewModel.load()
@@ -138,7 +136,7 @@ struct ViewModelTests {
 
         await viewModel.load()
 
-        #expect(viewModel.state.value?.tracks.count == playlist.trackCount)
+        #expect(viewModel.entries.state.value?.count == playlist.trackCount)
     }
 
     @Test func bibliotecaCargaSusTresSecciones() async {
@@ -146,14 +144,14 @@ struct ViewModelTests {
 
         await viewModel.load()
 
-        #expect(viewModel.state.value?.playlists.count == 3)
-        #expect(viewModel.state.value?.likedTracks.isEmpty == false)
-        #expect(viewModel.state.value?.history.isEmpty == false)
+        #expect(viewModel.playlists.state.value?.count == 3)
+        #expect(viewModel.likedTracks.state.value?.isEmpty == false)
+        #expect(viewModel.history.state.value?.isEmpty == false)
     }
 
     @Test func reproductorReflejaLaPistaAbierta() throws {
         let playback = SamplePlaybackController()
-        let viewModel = PlayerViewModel(playback: playback, library: SampleLibraryRepository())
+        let viewModel = PlayerViewModel(playback: playback, likes: LikesStore(repository: SampleLibraryRepository()))
         let track = try #require(SampleData.tracks.first)
 
         playback.play(track, isPreview: true)

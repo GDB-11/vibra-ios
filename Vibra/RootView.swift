@@ -30,6 +30,7 @@ struct RootView: View {
         .task { await followSession() }
         // Las compras pendientes solo se envían con la sesión iniciada.
         .task(id: router.phase == .main) { await updatePurchaseSession() }
+        .task(id: router.phase == .main) { await updateLikes() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await environment.purchases?.appBecameActive() }
@@ -84,6 +85,14 @@ struct RootView: View {
         } else {
             await environment.purchases?.sessionEnded()
             environment.entitlements.clear()
+        }
+    }
+
+    private func updateLikes() async {
+        if router.phase == .main {
+            await environment.likes.refresh()
+        } else {
+            environment.likes.clear()
         }
     }
 

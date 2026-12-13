@@ -97,7 +97,28 @@ public struct CoverArtView: View {
     }
 }
 
-/// Fila de una canción: portada o número, textos, candado y duración.
+/// Acciones de una canción en las listas. La app las pone en el entorno; sin ellas no se muestran.
+public struct TrackActions {
+    let isLiked: @MainActor (_ trackID: String) -> Bool
+    let toggleLike: @MainActor (_ trackID: String) -> Void
+    let addToPlaylist: @MainActor (_ trackID: String, _ title: String) -> Void
+
+    public init(
+        isLiked: @escaping @MainActor (_ trackID: String) -> Bool,
+        toggleLike: @escaping @MainActor (_ trackID: String) -> Void,
+        addToPlaylist: @escaping @MainActor (_ trackID: String, _ title: String) -> Void
+    ) {
+        self.isLiked = isLiked
+        self.toggleLike = toggleLike
+        self.addToPlaylist = addToPlaylist
+    }
+}
+
+public extension EnvironmentValues {
+    @Entry var trackActions: TrackActions? = nil
+}
+
+/// Fila de una canción: portada o número, textos, candado, duración, me gusta y menú.
 public struct TrackRow: View {
     public enum Leading {
         case artwork(hue: Int)
@@ -110,7 +131,9 @@ public struct TrackRow: View {
     private let subtitle: String?
     private let duration: String?
     private let isLocked: Bool
+    private let trackID: String?
     private let action: () -> Void
+    @Environment(\.trackActions) private var trackActions
 
     public init(
         leading: Leading,
@@ -118,6 +141,7 @@ public struct TrackRow: View {
         subtitle: String? = nil,
         duration: String? = nil,
         isLocked: Bool = false,
+        trackID: String? = nil,
         action: @escaping () -> Void
     ) {
         self.leading = leading
@@ -125,10 +149,20 @@ public struct TrackRow: View {
         self.subtitle = subtitle
         self.duration = duration
         self.isLocked = isLocked
+        self.trackID = trackID
         self.action = action
     }
 
     public var body: some View {
+        HStack(spacing: 0) {
+            row
+            if let trackID, let trackActions {
+                accessories(trackID: trackID, actions: trackActions)
+            }
+        }
+    }
+
+    private var row: some View {
         Button(action: action) {
             HStack(spacing: 12) {
                 switch leading {
@@ -175,6 +209,41 @@ public struct TrackRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    /// Van fuera del botón de la fila para que tocarlos no reproduzca la canción.
+    @ViewBuilder
+    private func accessories(trackID: String, actions: TrackActions) -> some View {
+        let isLiked = actions.isLiked(trackID)
+
+        Button {
+            actions.toggleLike(trackID)
+        } label: {
+            Image(systemName: isLiked ? "heart.fill" : "heart")
+                .font(.footnote)
+                .foregroundStyle(isLiked ? .white : Theme.tertiaryText)
+                .frame(width: 34, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            isLiked ? String(localized: "Quitar de Me gusta") : String(localized: "Me gusta")
+        )
+
+        Menu {
+            Button {
+                actions.addToPlaylist(trackID, title)
+            } label: {
+                Label(String(localized: "Añadir a una lista"), systemImage: "text.badge.plus")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.footnote.bold())
+                .foregroundStyle(Theme.tertiaryText)
+                .frame(width: 34, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(String(localized: "Más opciones de \(title)"))
     }
 }
 
@@ -263,4 +332,29 @@ public struct AsyncContentView<Value, Content: View>: View {
 #Preview("Error") {
     AsyncContentView(value: String?.none, hasFailed: true, retry: {}) { Text($0) }
         .background { AeroBackground() }
+}
+
+/// Fallo de un estante o de una página, con la opción de reintentar.
+public struct RetryMessage: View {
+    private let message: String
+    private let retry: @MainActor () async -> Void
+
+    public init(message: String, retry: @escaping @MainActor () async -> Void) {
+        self.message = message
+        self.retry = retry
+    }
+
+    public var body: some View {
+        VStack(spacing: 10) {
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(Theme.error)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            Button(String(localized: "Reintentar")) {
+                Task { await retry() }
+            }
+            .buttonStyle(AeroSecondaryButtonStyle())
+        }
+    }
 }

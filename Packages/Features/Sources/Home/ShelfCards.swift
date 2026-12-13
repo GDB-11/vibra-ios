@@ -113,23 +113,3 @@ struct ArtistCard: View {
         .buttonStyle(.plain)
     }
 }
-
-/// Fallo de un estante o de una página, con la opción de reintentar.
-struct RetryMessage: View {
-    let message: String
-    let retry: @MainActor () async -> Void
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Text(message)
-                .font(.footnote)
-                .foregroundStyle(Theme.error)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            Button(String(localized: "Reintentar")) {
-                Task { await retry() }
-            }
-            .buttonStyle(AeroSecondaryButtonStyle())
-        }
-    }
-}

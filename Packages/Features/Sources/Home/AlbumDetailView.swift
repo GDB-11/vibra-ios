@@ -35,7 +35,8 @@ public struct AlbumDetailView: View {
                                 leading: .number(track.number),
                                 title: track.title,
                                 duration: track.durationSeconds.formattedAsTrackTime,
-                                isLocked: track.isLocked
+                                isLocked: track.isLocked,
+                                trackID: track.id
                             ) {
                                 onSelectTrack(track)
                             }
@@ -50,16 +51,6 @@ public struct AlbumDetailView: View {
             AeroBackground(tint: viewModel.state.value.map { Color.artworkTint(hue: $0.album.artworkHue) } ?? Theme.glow)
         }
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    Task { await viewModel.likeAlbum() }
-                } label: {
-                    Image(systemName: "heart")
-                }
-                .accessibilityLabel(String(localized: "Me gusta"))
-            }
-        }
         .task { await viewModel.load() }
         .onChange(of: viewModel.currentEntitlements) { old, new in
             // Tras comprar, restaurar o cancelar, el backend devuelve los candados nuevos.
@@ -124,8 +115,7 @@ public struct AlbumDetailView: View {
         AlbumDetailView(
             viewModel: AlbumDetailViewModel(
                 albumID: "rof",
-                catalog: SampleCatalogRepository(),
-                library: SampleLibraryRepository()
+                catalog: SampleCatalogRepository()
             ),
             onSelectTrack: { _ in },
             onBuyAlbum: { _ in }

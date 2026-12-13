@@ -6,11 +6,11 @@ import Observation
 @MainActor
 public final class PlayerViewModel {
     private let playback: any PlaybackControlling
-    private let library: any LibraryRepository
+    private let likes: LikesStore
 
-    public init(playback: any PlaybackControlling, library: any LibraryRepository) {
+    public init(playback: any PlaybackControlling, likes: LikesStore) {
         self.playback = playback
-        self.library = library
+        self.likes = likes
     }
 
     public var nowPlaying: NowPlaying? { playback.nowPlaying }
@@ -39,10 +39,16 @@ public final class PlayerViewModel {
     public func skipToNext() { playback.skipToNext() }
     public func skipToPrevious() { playback.skipToPrevious() }
 
-    /// El estado del corazón llegará del backend; por ahora solo se envía la intención.
-    public func likeCurrentTrack() async {
+    public var isCurrentTrackLiked: Bool {
+        nowPlaying.map { likes.isLiked($0.track.id) } ?? false
+    }
+
+    public var likeErrorMessage: String? { likes.errorMessage }
+
+    public func dismissLikeError() { likes.dismissError() }
+
+    public func toggleLikeCurrentTrack() async {
         guard let track = nowPlaying?.track else { return }
-        // Con datos de ejemplo no cambia nada. Falta mostrar el error cuando exista el backend.
-        try? await library.setTrackLiked(true, trackID: track.id)
+        await likes.toggle(track.id)
     }
 }

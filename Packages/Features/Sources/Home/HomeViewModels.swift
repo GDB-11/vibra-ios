@@ -226,18 +226,15 @@ public final class AlbumDetailViewModel {
 
     private let albumID: String
     private let catalog: any CatalogRepository
-    private let library: any LibraryRepository
     private let entitlements: (any EntitlementsProviding)?
 
     public init(
         albumID: String,
         catalog: any CatalogRepository,
-        library: any LibraryRepository,
         entitlements: (any EntitlementsProviding)? = nil
     ) {
         self.albumID = albumID
         self.catalog = catalog
-        self.library = library
         self.entitlements = entitlements
     }
 
@@ -259,12 +256,6 @@ public final class AlbumDetailViewModel {
             loadError = error as? ContentError ?? .unexpected
             if state.value == nil { state = .failed }
         }
-    }
-
-    /// El estado del corazón llegará del backend; por ahora solo se envía la intención.
-    public func likeAlbum() async {
-        // Con datos de ejemplo no cambia nada. Falta mostrar el error cuando exista el backend.
-        try? await library.setAlbumLiked(true, albumID: albumID)
     }
 }
 
