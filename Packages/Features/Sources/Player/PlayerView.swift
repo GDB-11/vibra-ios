@@ -17,6 +17,11 @@ public struct PlayerView: View {
             PlaybackErrorBanner(issue: viewModel.issue, onDismiss: { viewModel.dismissIssue() })
                 .padding(.horizontal, 20)
                 .padding(.top, 10)
+            if let message = viewModel.likeErrorMessage {
+                NoticeBanner(message, isError: true) { viewModel.dismissLikeError() }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 10)
+            }
             if let nowPlaying = viewModel.nowPlaying {
                 ScrollView {
                     content(nowPlaying)
@@ -50,8 +55,13 @@ public struct PlayerView: View {
                 .kerning(1)
                 .foregroundStyle(Theme.secondaryText)
             Spacer()
-            AeroCircleButton(systemImage: "heart", accessibilityLabel: String(localized: "Me gusta")) {
-                Task { await viewModel.likeCurrentTrack() }
+            AeroCircleButton(
+                systemImage: viewModel.isCurrentTrackLiked ? "heart.fill" : "heart",
+                accessibilityLabel: viewModel.isCurrentTrackLiked
+                    ? String(localized: "Quitar de Me gusta")
+                    : String(localized: "Me gusta")
+            ) {
+                Task { await viewModel.toggleLikeCurrentTrack() }
             }
         }
         .padding(.horizontal, 20)
@@ -128,7 +138,7 @@ public struct PlayerView: View {
             playback: SamplePlaybackController(
                 nowPlaying: SampleData.tracks.first.map { SamplePlaybackController.sample($0) }
             ),
-            library: SampleLibraryRepository()
+            likes: LikesStore(repository: SampleLibraryRepository())
         ),
         onMinimize: {}
     )
@@ -141,7 +151,7 @@ public struct PlayerView: View {
             playback: SamplePlaybackController(
                 nowPlaying: SampleData.tracks.last.map { SamplePlaybackController.sample($0, isPreview: true) }
             ),
-            library: SampleLibraryRepository()
+            likes: LikesStore(repository: SampleLibraryRepository())
         ),
         onMinimize: {}
     )

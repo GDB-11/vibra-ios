@@ -224,7 +224,7 @@ private extension CoverImage {
     }
 }
 
-private extension Track {
+extension Track {
     /// `isLocked` lo calcula el backend para el usuario con sesión; la app no aplica reglas de acceso.
     init(_ track: Components.Schemas.TrackResponse) {
         self.init(

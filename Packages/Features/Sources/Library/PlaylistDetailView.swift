@@ -12,61 +12,66 @@ public struct PlaylistDetailView: View {
     }
 
     public var body: some View {
-        AsyncContentView(value: viewModel.state.value, hasFailed: viewModel.state.hasFailed) {
+        AsyncContentView(
+            value: viewModel.state.value,
+            hasFailed: viewModel.state.hasFailed,
+            errorMessage: viewModel.loadErrorMessage
+        ) {
             await viewModel.load()
-        } content: { content in
-            ScrollView {
-                VStack(spacing: 16) {
-                    CoverArtPlaceholder(hue: content.playlist.artworkHue, cornerRadius: 18)
-                        .frame(width: 170, height: 170)
-                        .shadow(color: Theme.shadow.opacity(0.5), radius: 17, y: 12)
-
-                    VStack(spacing: 4) {
-                        Text(content.playlist.name)
-                            .font(.title2.bold())
-                            .foregroundStyle(.white)
-                            .multilineTextAlignment(.center)
-                        Text(String(localized: "\(content.playlist.trackCount) canciones"))
-                            .font(.footnote)
-                            .foregroundStyle(Theme.secondaryText)
-                    }
-
-                    if let first = content.tracks.first {
-                        Button {
-                            onSelectTrack(first)
-                        } label: {
-                            Label(String(localized: "Reproducir"), systemImage: "play.fill")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(AeroPrimaryButtonStyle())
-                    }
-
-                    LazyVStack(spacing: 1) {
-                        ForEach(content.tracks) { track in
-                            TrackRow(
-                                leading: .artwork(hue: track.artworkHue),
-                                title: track.title,
-                                subtitle: track.albumTitle,
-                                duration: track.durationSeconds.formattedAsTrackTime,
-                                isLocked: track.isLocked
-                            ) {
-                                onSelectTrack(track)
-                            }
-                        }
-                        if content.tracks.isEmpty {
-                            EmptyStateView(String(localized: "Esta lista está vacía."))
-                        }
-                    }
+        } content: { playlist in
+            PagedListView(list: viewModel.entries, emptyMessage: String(localized: "Esta lista está vacía.")) {
+                header(playlist)
+            } row: { entry in
+                TrackRow(
+                    leading: .cover(url: entry.track.coverURL, hue: entry.track.artworkHue),
+                    title: entry.track.title,
+                    subtitle: entry.track.albumTitle,
+                    duration: entry.track.durationSeconds.formattedAsTrackTime,
+                    isLocked: entry.track.isLocked,
+                    trackID: entry.track.id
+                ) {
+                    onSelectTrack(entry.track)
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 12)
             }
         }
         .background {
-            AeroBackground(tint: viewModel.state.value.map { Color.artworkTint(hue: $0.playlist.artworkHue) } ?? Theme.glow)
+            AeroBackground(tint: viewModel.state.value.map { Color.artworkTint(hue: $0.artworkHue) } ?? Theme.glow)
         }
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
+        .onChange(of: viewModel.currentEntitlements) { old, new in
+            // Tras comprar, restaurar o cancelar, el backend devuelve los candados nuevos.
+            guard old != nil, new != nil else { return }
+            Task { await viewModel.load() }
+        }
+    }
+
+    private func header(_ playlist: Playlist) -> some View {
+        VStack(spacing: 16) {
+            CoverArtPlaceholder(hue: playlist.artworkHue, cornerRadius: 18)
+                .frame(width: 170, height: 170)
+                .shadow(color: Theme.shadow.opacity(0.5), radius: 17, y: 12)
+
+            VStack(spacing: 4) {
+                Text(playlist.name)
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                Text(String(localized: "\(playlist.trackCount) canciones"))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondaryText)
+            }
+
+            if let first = viewModel.entries.state.value?.first {
+                Button {
+                    onSelectTrack(first.track)
+                } label: {
+                    Label(String(localized: "Reproducir"), systemImage: "play.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(AeroPrimaryButtonStyle())
+            }
+        }
     }
 }
 

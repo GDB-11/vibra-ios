@@ -14,6 +14,8 @@ struct AppEnvironment {
     let catalog: any CatalogRepository
     let search: any SearchRepository
     let library: any LibraryRepository
+    /// Corazones del reproductor y de las listas.
+    let likes: LikesStore
     let streaming: any StreamingRepository
     let billing: any BillingRepository
     /// Derechos del usuario que pintan los candados y la insignia.
@@ -22,8 +24,7 @@ struct AppEnvironment {
     /// Compras con StoreKit. `nil` en las vistas previas.
     let purchases: PurchaseService?
 
-    /// La app: cuentas, catálogo, búsqueda, reproducción y compras contra el backend;
-    /// la biblioteca todavía usa datos de ejemplo.
+    /// La app: cuentas, catálogo, búsqueda, biblioteca, reproducción y compras contra el backend.
     @MainActor
     static func live() -> AppEnvironment {
         // Una sola conexión, para que todos compartan la renovación de la sesión.
@@ -47,6 +48,7 @@ struct AppEnvironment {
             tracks: catalog,
             catalog: catalog,
             search: catalog,
+            library: RemoteLibraryRepository(connection: connection),
             streaming: RemoteStreamingRepository(connection: connection),
             billing: billing,
             entitlements: entitlements,
@@ -62,6 +64,7 @@ struct AppEnvironment {
             tracks: SampleTrackListRepository(),
             catalog: SampleCatalogRepository(),
             search: SampleSearchRepository(),
+            library: SampleLibraryRepository(),
             streaming: SampleStreamingRepository(),
             billing: SampleBillingRepository(),
             entitlements: SampleEntitlements()
@@ -82,6 +85,7 @@ struct AppEnvironment {
         tracks: any TrackListRepository,
         catalog: any CatalogRepository,
         search: any SearchRepository,
+        library: any LibraryRepository,
         streaming: any StreamingRepository,
         billing: any BillingRepository,
         entitlements: any EntitlementsProviding,
@@ -92,11 +96,12 @@ struct AppEnvironment {
             tracks: tracks,
             catalog: catalog,
             search: search,
-            library: SampleLibraryRepository(),
+            library: library,
+            likes: LikesStore(repository: library),
             streaming: streaming,
             billing: billing,
             entitlements: entitlements,
-            playback: PlaybackService(streaming: streaming),
+            playback: PlaybackService(streaming: streaming, history: library),
             purchases: purchases
         )
     }

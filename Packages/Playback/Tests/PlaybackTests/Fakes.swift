@@ -78,3 +78,16 @@ actor GatedStreaming: StreamingRepository {
         pending.removeValue(forKey: trackID)?.resume(returning: access)
     }
 }
+
+actor FakeHistory: PlayHistoryRecording {
+    struct Play: Equatable {
+        let trackID: String
+        let playedMs: Int
+    }
+
+    private(set) var plays: [Play] = []
+
+    func recordPlay(trackID: String, playedMs: Int) async throws {
+        plays.append(Play(trackID: trackID, playedMs: playedMs))
+    }
+}

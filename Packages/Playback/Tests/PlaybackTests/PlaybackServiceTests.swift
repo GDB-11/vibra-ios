@@ -31,6 +31,53 @@ struct PlaybackServiceTests {
         return service
     }
 
+    // MARK: - Historial
+
+    private func makeRecordingService(
+        _ history: FakeHistory,
+        access: StreamAccess
+    ) -> PlaybackService {
+        PlaybackService(
+            streaming: FakeStreaming(access: access),
+            engine: engine,
+            session: session,
+            publisher: publisher,
+            remoteCommands: remoteCommands,
+            history: history
+        )
+    }
+
+    @Test func alDetenerSeRegistraSoloLoEscuchado() async throws {
+        let history = FakeHistory()
+        let service = makeRecordingService(history, access: .granted(url: fullURL))
+        let track = try #require(SampleData.tracks.first)
+        service.play(track, isPreview: false)
+        await service.loadTask?.value
+
+        engine.onEvent?(.elapsed(seconds: 0))
+        engine.onEvent?(.elapsed(seconds: 1))
+        engine.onEvent?(.elapsed(seconds: 90))
+        engine.onEvent?(.elapsed(seconds: 91.5))
+        service.stop()
+        await service.historyTask?.value
+
+        #expect(await history.plays == [FakeHistory.Play(trackID: track.id, playedMs: 2500)])
+    }
+
+    @Test func unaVistaPreviaNoEntraEnElHistorial() async throws {
+        let history = FakeHistory()
+        let service = makeRecordingService(history, access: .locked(previewURL: previewURL))
+        service.play(try #require(SampleData.tracks.first), isPreview: true)
+        await service.loadTask?.value
+
+        engine.onEvent?(.elapsed(seconds: 0))
+        engine.onEvent?(.elapsed(seconds: 1.5))
+        service.stop()
+        await service.historyTask?.value
+
+        #expect(await history.plays.isEmpty)
+    }
+
     // MARK: - Carga
 
     @Test func reproduceLaPistaConAcceso() async throws {

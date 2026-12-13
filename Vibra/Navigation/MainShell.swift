@@ -28,6 +28,7 @@ struct MainShell: View {
         }
         .background { AeroBackground() }
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        .environment(\.trackActions, trackActions)
         .sheet(item: $router.sheet, onDismiss: { router.sheetDidDismiss() }) { destination in
             sheetContent(destination)
         }
@@ -37,6 +38,16 @@ struct MainShell: View {
         .onChange(of: environment.playback.issue) { _, issue in
             showLockSheet(for: issue)
         }
+    }
+
+    /// Me gusta y menú de las filas de canciones de todas las pantallas.
+    private var trackActions: TrackActions {
+        let likes = environment.likes
+        return TrackActions(
+            isLiked: { likes.isLiked($0) },
+            toggleLike: { trackID in Task { await likes.toggle(trackID) } },
+            addToPlaylist: { router.sheet = .addToPlaylist(trackID: $0, title: $1) }
+        )
     }
 
     // MARK: - Pestañas
@@ -104,7 +115,11 @@ struct MainShell: View {
             )
         case .library:
             LibraryView(
-                viewModel: LibraryViewModel(repository: environment.library),
+                viewModel: LibraryViewModel(
+                    repository: environment.library,
+                    likes: environment.likes,
+                    entitlements: environment.entitlements
+                ),
                 onSelectPlaylist: { router.push(.playlist(id: $0.id)) },
                 onSelectTrack: { open($0) }
             )
@@ -132,7 +147,6 @@ struct MainShell: View {
                 viewModel: AlbumDetailViewModel(
                     albumID: id,
                     catalog: environment.catalog,
-                    library: environment.library,
                     entitlements: environment.entitlements
                 ),
                 onSelectTrack: { open($0) },
@@ -158,7 +172,11 @@ struct MainShell: View {
             )
         case .playlist(let id):
             PlaylistDetailView(
-                viewModel: PlaylistDetailViewModel(playlistID: id, repository: environment.library),
+                viewModel: PlaylistDetailViewModel(
+                    playlistID: id,
+                    repository: environment.library,
+                    entitlements: environment.entitlements
+                ),
                 onSelectTrack: { open($0) }
             )
         }
@@ -172,6 +190,10 @@ struct MainShell: View {
                 environment.playback.clearIssue()
             }
             .padding(.horizontal, 12)
+            if let message = environment.likes.errorMessage {
+                NoticeBanner(message, isError: true) { environment.likes.dismissError() }
+                    .padding(.horizontal, 12)
+            }
             if let nowPlaying = environment.playback.nowPlaying {
                 MiniPlayerView(
                     nowPlaying: nowPlaying,
@@ -218,6 +240,12 @@ struct MainShell: View {
                     onSubscribe: { router.present(.paywall) },
                     onClose: { router.sheet = nil }
                 )
+            case .addToPlaylist(let trackID, let title):
+                AddToPlaylistView(
+                    viewModel: AddToPlaylistViewModel(trackID: trackID, repository: environment.library),
+                    trackTitle: title,
+                    onClose: { router.sheet = nil }
+                )
             }
         }
         .presentationDetents([.height(540), .large])
@@ -253,7 +281,7 @@ struct MainShell: View {
         switch cover {
         case .player:
             PlayerView(
-                viewModel: PlayerViewModel(playback: environment.playback, library: environment.library),
+                viewModel: PlayerViewModel(playback: environment.playback, likes: environment.likes),
                 onMinimize: { router.cover = nil }
             )
         case .paywall:

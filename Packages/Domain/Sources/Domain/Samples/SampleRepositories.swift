@@ -93,21 +93,46 @@ public struct SampleLibraryRepository: LibraryRepository {
         self.isEmpty = isEmpty
     }
 
-    public func playlists() async throws -> [Playlist] { isEmpty ? [] : SampleData.playlists }
+    public func playlists(cursor: String?) async throws -> Page<Playlist> {
+        Page(items: isEmpty ? [] : SampleData.playlists)
+    }
 
     public func playlist(id: String) async throws -> Playlist {
         guard let playlist = SampleData.playlists.first(where: { $0.id == id }) else { throw SampleNotFoundError() }
         return playlist
     }
 
-    public func tracks(playlistID: String) async throws -> [Track] {
-        isEmpty ? [] : SampleData.playlistTracks(id: playlistID)
+    public func createPlaylist(name: String) async throws -> Playlist {
+        Playlist(id: "nueva", name: name, trackCount: 0, artworkHue: 142)
     }
 
-    public func likedTracks() async throws -> [Track] { isEmpty ? [] : SampleData.likedTracks }
-    public func recentlyPlayed() async throws -> [Track] { isEmpty ? [] : SampleData.recentlyPlayed }
+    public func entries(playlistID: String, cursor: String?) async throws -> Page<PlaylistEntry> {
+        let tracks = isEmpty ? [] : SampleData.playlistTracks(id: playlistID)
+        return Page(items: tracks.enumerated().map { index, track in
+            PlaylistEntry(id: "\(playlistID)-\(index)", track: track)
+        })
+    }
+
+    public func addTrack(_ trackID: String, toPlaylist playlistID: String) async throws {}
+
+    public func likedTracks(cursor: String?) async throws -> Page<Track> {
+        Page(items: isEmpty ? [] : SampleData.likedTracks)
+    }
+
     public func setTrackLiked(_ isLiked: Bool, trackID: String) async throws {}
-    public func setAlbumLiked(_ isLiked: Bool, albumID: String) async throws {}
+
+    public func history(cursor: String?) async throws -> Page<PlayEvent> {
+        let tracks = isEmpty ? [] : SampleData.recentlyPlayed
+        return Page(items: tracks.enumerated().map { index, track in
+            PlayEvent(
+                id: "evento-\(index)",
+                track: track,
+                playedAt: Date(timeIntervalSince1970: 1_790_000_000 - Double(index) * 3600)
+            )
+        })
+    }
+
+    public func recordPlay(trackID: String, playedMs: Int) async throws {}
 }
 
 public struct SampleStreamingRepository: StreamingRepository {

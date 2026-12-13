@@ -39,14 +39,30 @@ public protocol SearchRepository: Sendable {
     func search(query: String) async throws -> SearchResults
 }
 
-public protocol LibraryRepository: Sendable {
-    func playlists() async throws -> [Playlist]
+/// Registro de lo que se escucha, para el historial.
+public protocol PlayHistoryRecording: Sendable {
+    func recordPlay(trackID: String, playedMs: Int) async throws
+}
+
+/// Listas, me gusta e historial del usuario. Los fallos llegan como `ContentError`,
+/// salvo `PlaylistFullError`.
+public protocol LibraryRepository: PlayHistoryRecording {
+    func playlists(cursor: String?) async throws -> Page<Playlist>
     func playlist(id: String) async throws -> Playlist
-    func tracks(playlistID: String) async throws -> [Track]
-    func likedTracks() async throws -> [Track]
-    func recentlyPlayed() async throws -> [Track]
+    /// El backend admite nombres de 1 a 100 caracteres.
+    func createPlaylist(name: String) async throws -> Playlist
+    func entries(playlistID: String, cursor: String?) async throws -> Page<PlaylistEntry>
+    func addTrack(_ trackID: String, toPlaylist playlistID: String) async throws
+    /// De la marcada más recientemente a la más antigua.
+    func likedTracks(cursor: String?) async throws -> Page<Track>
     func setTrackLiked(_ isLiked: Bool, trackID: String) async throws
-    func setAlbumLiked(_ isLiked: Bool, albumID: String) async throws
+    /// De la reproducción más reciente a la más antigua.
+    func history(cursor: String?) async throws -> Page<PlayEvent>
+}
+
+/// La lista ya tiene el máximo de canciones (`409`).
+public struct PlaylistFullError: Error, Equatable, Sendable {
+    public init() {}
 }
 
 public protocol StreamingRepository: Sendable {

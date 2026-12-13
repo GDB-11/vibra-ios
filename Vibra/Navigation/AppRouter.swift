@@ -47,11 +47,13 @@ nonisolated enum SheetDestination: Identifiable {
     /// Canción bloqueada (la respuesta `403`).
     case lockedTrack(Track, hasPreview: Bool)
     case albumPurchase(Album)
+    case addToPlaylist(trackID: String, title: String)
 
     var id: String {
         switch self {
         case .lockedTrack(let track, _): "track-\(track.id)"
         case .albumPurchase(let album): "album-\(album.id)"
+        case .addToPlaylist(let trackID, _): "playlist-\(trackID)"
         }
     }
 }

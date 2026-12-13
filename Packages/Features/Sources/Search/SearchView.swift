@@ -120,7 +120,8 @@ public struct SearchView: View {
                     leading: .cover(url: track.coverURL, hue: track.artworkHue),
                     title: track.title,
                     subtitle: "\(track.artistName) · \(track.albumTitle)",
-                    isLocked: track.isLocked
+                    isLocked: track.isLocked,
+                    trackID: track.id
                 ) {
                     onSelectTrack(track)
                 }

@@ -10,6 +10,8 @@ import Observation
 @MainActor
 public final class PlaybackService: PlaybackControlling {
     private static let previewDurationSeconds = 30
+    /// Un salto mayor entre dos avances no es audio escuchado.
+    private static let maxElapsedStep = 2.0
 
     public private(set) var nowPlaying: NowPlaying?
     public private(set) var issue: PlaybackIssue?
@@ -19,6 +21,7 @@ public final class PlaybackService: PlaybackControlling {
     @ObservationIgnored private let session: any AudioSessionControlling
     @ObservationIgnored private let publisher: any NowPlayingPublishing
     @ObservationIgnored private let remoteCommands: any RemoteCommandHandling
+    @ObservationIgnored private let history: (any PlayHistoryRecording)?
 
     /// Carga en curso. Es visible en el módulo para que las pruebas puedan esperarla.
     @ObservationIgnored private(set) var loadTask: Task<Void, Never>?
@@ -27,14 +30,20 @@ public final class PlaybackService: PlaybackControlling {
     @ObservationIgnored private var isLoaded = false
     @ObservationIgnored private var hasFailed = false
     @ObservationIgnored private var resumesAfterInterruption = false
+    /// Segundos de audio escuchados y todavía sin registrar.
+    @ObservationIgnored private var listenedSeconds = 0.0
+    @ObservationIgnored private var lastPosition: Double?
+    /// Último envío al historial. Es visible en el módulo para que las pruebas puedan esperarlo.
+    @ObservationIgnored private(set) var historyTask: Task<Void, Never>?
 
-    public convenience init(streaming: any StreamingRepository) {
+    public convenience init(streaming: any StreamingRepository, history: (any PlayHistoryRecording)? = nil) {
         self.init(
             streaming: streaming,
             engine: AVPlayerAudioEngine(),
             session: SystemAudioSessionController(),
             publisher: SystemNowPlayingPublisher(),
-            remoteCommands: SystemRemoteCommandController()
+            remoteCommands: SystemRemoteCommandController(),
+            history: history
         )
     }
 
@@ -43,13 +52,15 @@ public final class PlaybackService: PlaybackControlling {
         engine: any AudioEngine,
         session: any AudioSessionControlling,
         publisher: any NowPlayingPublishing,
-        remoteCommands: any RemoteCommandHandling
+        remoteCommands: any RemoteCommandHandling,
+        history: (any PlayHistoryRecording)? = nil
     ) {
         self.streaming = streaming
         self.engine = engine
         self.session = session
         self.publisher = publisher
         self.remoteCommands = remoteCommands
+        self.history = history
 
         engine.onEvent = { [weak self] in self?.handle($0) }
         session.onEvent = { [weak self] in self?.handle($0) }
@@ -59,6 +70,7 @@ public final class PlaybackService: PlaybackControlling {
     // MARK: - Intenciones
 
     public func play(_ track: Track, isPreview: Bool) {
+        recordListening()
         loadTask?.cancel()
         engine.reset()
         isLoaded = false
@@ -110,6 +122,7 @@ public final class PlaybackService: PlaybackControlling {
     }
 
     public func stop() {
+        recordListening()
         issue = nil
         loadTask?.cancel()
         loadTask = nil
@@ -226,6 +239,7 @@ public final class PlaybackService: PlaybackControlling {
         guard isLoaded, let current = nowPlaying, seconds.isFinite else { return }
         let target = min(max(seconds, 0), Double(current.durationSeconds))
         engine.seek(to: target)
+        lastPosition = nil
         update(elapsedSeconds: Int(target), isFinished: false)
         publish()
     }
@@ -238,6 +252,7 @@ public final class PlaybackService: PlaybackControlling {
         switch event {
         case .elapsed(let seconds):
             guard seconds.isFinite else { return }
+            countListening(at: seconds)
             update(elapsedSeconds: min(max(Int(seconds), 0), current.durationSeconds))
         case .duration(let seconds):
             guard seconds.isFinite, seconds > 0 else { return }
@@ -250,6 +265,7 @@ public final class PlaybackService: PlaybackControlling {
             engine.pause()
             update(elapsedSeconds: current.durationSeconds, isPlaying: false, isFinished: true)
             publish()
+            recordListening()
         case .failed:
             wantsToPlay = false
             isLoaded = false
@@ -288,6 +304,32 @@ public final class PlaybackService: PlaybackControlling {
         case .pause: pause()
         case .togglePlayPause: togglePlayPause()
         case .seek(let seconds): seek(to: seconds)
+        }
+    }
+
+    // MARK: - Historial
+
+    private func countListening(at position: Double) {
+        if wantsToPlay, let lastPosition {
+            let step = position - lastPosition
+            if step > 0, step <= Self.maxElapsedStep {
+                listenedSeconds += step
+            }
+        }
+        lastPosition = position
+    }
+
+    /// Envía lo escuchado de la pista actual al terminar, al cambiar de pista o al detenerla.
+    /// Las vistas previas y menos de un segundo no cuentan. Un fallo no interrumpe la reproducción.
+    private func recordListening() {
+        let seconds = listenedSeconds
+        listenedSeconds = 0
+        lastPosition = nil
+        guard let history, let current = nowPlaying, !current.isPreview, seconds >= 1 else { return }
+        let trackID = current.track.id
+        let playedMs = Int(seconds * 1000)
+        historyTask = Task {
+            try? await history.recordPlay(trackID: trackID, playedMs: playedMs)
         }
     }
 
