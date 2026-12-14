@@ -6,15 +6,21 @@ public struct LibraryView: View {
     @State private var viewModel: LibraryViewModel
     private let onSelectPlaylist: (Playlist) -> Void
     private let onSelectTrack: (Track) -> Void
+    private let onSelectAlbum: (Album) -> Void
+    private let onShowPlans: () -> Void
 
     public init(
         viewModel: LibraryViewModel,
         onSelectPlaylist: @escaping (Playlist) -> Void,
-        onSelectTrack: @escaping (Track) -> Void
+        onSelectTrack: @escaping (Track) -> Void,
+        onSelectAlbum: @escaping (Album) -> Void,
+        onShowPlans: @escaping () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onSelectPlaylist = onSelectPlaylist
         self.onSelectTrack = onSelectTrack
+        self.onSelectAlbum = onSelectAlbum
+        self.onShowPlans = onShowPlans
     }
 
     public var body: some View {
@@ -23,7 +29,8 @@ public struct LibraryView: View {
                 segments: [
                     AeroSegment(LibraryViewModel.Section.playlists, title: String(localized: "Listas")),
                     AeroSegment(LibraryViewModel.Section.likes, title: String(localized: "Me gusta")),
-                    AeroSegment(LibraryViewModel.Section.history, title: String(localized: "Historial"))
+                    AeroSegment(LibraryViewModel.Section.history, title: String(localized: "Historial")),
+                    AeroSegment(LibraryViewModel.Section.purchases, title: String(localized: "Compras"))
                 ],
                 selection: $viewModel.section
             )
@@ -77,6 +84,99 @@ public struct LibraryView: View {
                     subtitle: "\(event.track.artistName) · \(event.playedAt.formatted(date: .abbreviated, time: .shortened))"
                 )
             }
+        case .purchases:
+            purchasesContent
+        }
+    }
+
+    private var purchasesContent: some View {
+        let current = viewModel.subscriptionEntitlements
+        let hasSubscription = current?.hasActiveSubscription == true
+        let hasNeverSubscribed = current != nil && current?.subscription == nil
+
+        return VStack(spacing: 10) {
+            VStack(spacing: 10) {
+                if let current {
+                    subscriptionCard(current)
+                } else if viewModel.subscriptionFailed {
+                    RetryMessage(message: String(localized: "No se pudo cargar tu suscripción.")) {
+                        await viewModel.loadSubscription()
+                    }
+                }
+                SectionTitle(String(localized: "Mis compras"))
+            }
+            .padding(.horizontal, 20)
+
+            PagedListView(
+                list: viewModel.purchases,
+                emptyMessage: hasNeverSubscribed
+                    ? String(localized: "No tienes compras ni suscripción.")
+                    : String(localized: "Aún no has comprado pistas ni álbumes."),
+                // El muro de pago solo se ofrece a quien no tiene una suscripción activa.
+                emptyAction: current != nil && !hasSubscription
+                    ? (title: String(localized: "Ver planes"), perform: onShowPlans)
+                    : nil
+            ) {
+                EmptyView()
+            } row: { item in
+                purchasedRow(item)
+            }
+        }
+    }
+
+    private func subscriptionCard(_ entitlements: Entitlements) -> some View {
+        let summary = SubscriptionSummary(entitlements: entitlements)
+        let plan: String? = entitlements.subscription.map {
+            switch $0.interval {
+            case .monthly: String(localized: "Plan mensual")
+            case .annual: String(localized: "Plan anual")
+            }
+        }
+
+        return Button(action: onShowPlans) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(summary.title)
+                        .font(.callout.bold())
+                        .foregroundStyle(.white)
+                    if let plan {
+                        Text(plan)
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondaryText)
+                    }
+                    if let detail = summary.detail {
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(Theme.secondaryText)
+                    }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.bold())
+                    .foregroundStyle(Theme.tertiaryText)
+            }
+            .padding(16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .aeroCard(.subtle, cornerRadius: 16)
+        .accessibilityHint(String(localized: "Muestra los planes"))
+    }
+
+    @ViewBuilder
+    private func purchasedRow(_ item: PurchasedItem) -> some View {
+        switch item {
+        case .album(let album):
+            TrackRow(
+                leading: .cover(url: album.covers.url(minWidth: 300), hue: album.artworkHue),
+                title: album.title,
+                subtitle: String(localized: "Álbum · \(album.artistName)"),
+                isLocked: album.isLocked
+            ) {
+                onSelectAlbum(album)
+            }
+        case .track(let track):
+            row(track, subtitle: String(localized: "Pista · \(track.artistName)"))
         }
     }
 
@@ -95,18 +195,32 @@ public struct LibraryView: View {
 
 #Preview("Con contenido") {
     LibraryView(
-        viewModel: LibraryViewModel(repository: SampleLibraryRepository()),
+        viewModel: LibraryViewModel(
+            repository: SampleLibraryRepository(),
+            billing: SampleBillingRepository(),
+            catalog: SampleCatalogRepository(),
+            tracks: SampleTrackListRepository()
+        ),
         onSelectPlaylist: { _ in },
-        onSelectTrack: { _ in }
+        onSelectTrack: { _ in },
+        onSelectAlbum: { _ in },
+        onShowPlans: {}
     )
     .preferredColorScheme(.dark)
 }
 
 #Preview("Vacía") {
     LibraryView(
-        viewModel: LibraryViewModel(repository: SampleLibraryRepository(isEmpty: true)),
+        viewModel: LibraryViewModel(
+            repository: SampleLibraryRepository(isEmpty: true),
+            billing: SampleBillingRepository(),
+            catalog: SampleCatalogRepository(),
+            tracks: SampleTrackListRepository()
+        ),
         onSelectPlaylist: { _ in },
-        onSelectTrack: { _ in }
+        onSelectTrack: { _ in },
+        onSelectAlbum: { _ in },
+        onShowPlans: {}
     )
     .preferredColorScheme(.dark)
 }

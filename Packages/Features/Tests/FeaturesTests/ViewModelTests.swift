@@ -140,7 +140,12 @@ struct ViewModelTests {
     }
 
     @Test func bibliotecaCargaSusTresSecciones() async {
-        let viewModel = LibraryViewModel(repository: SampleLibraryRepository())
+        let viewModel = LibraryViewModel(
+            repository: SampleLibraryRepository(),
+            billing: SampleBillingRepository(),
+            catalog: SampleCatalogRepository(),
+            tracks: SampleTrackListRepository()
+        )
 
         await viewModel.load()
 

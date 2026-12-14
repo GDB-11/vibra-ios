@@ -8,18 +8,26 @@ public final class LibraryViewModel {
         case playlists
         case likes
         case history
+        case purchases
     }
 
     public var section: Section = .playlists
     public let playlists: PagedList<Playlist>
     public let likedTracks: PagedList<Track>
     public let history: PagedList<PlayEvent>
+    public let purchases: PagedList<PurchasedItem>
+    /// Derechos leídos por esta pantalla, por si los compartidos todavía no están.
+    private var loadedEntitlements: LoadState<Entitlements> = .idle
 
     private let likes: LikesStore?
+    private let billing: any BillingRepository
     private let entitlements: (any EntitlementsProviding)?
 
     public init(
         repository: any LibraryRepository,
+        billing: any BillingRepository,
+        catalog: any CatalogRepository,
+        tracks: any TrackListRepository,
         likes: LikesStore? = nil,
         entitlements: (any EntitlementsProviding)? = nil
     ) {
@@ -31,6 +39,9 @@ public final class LibraryViewModel {
             return page
         }
         history = PagedList { try await repository.history(cursor: $0) }
+        let purchased = PurchasedCatalog(billing: billing, catalog: catalog, tracks: tracks)
+        purchases = PagedList { try await purchased.page(cursor: $0) }
+        self.billing = billing
         self.likes = likes
         self.entitlements = entitlements
     }
@@ -41,12 +52,23 @@ public final class LibraryViewModel {
     /// Derechos actuales: la pantalla recarga cuando cambian, porque el backend decide los candados.
     public var currentEntitlements: Entitlements? { entitlements?.entitlements }
 
-    /// Las tres secciones cargan y fallan por separado.
+    /// Estado de la suscripción según el backend; `nil` mientras no se conozca.
+    public var subscriptionEntitlements: Entitlements? {
+        entitlements?.entitlements ?? loadedEntitlements.value
+    }
+
+    public var subscriptionFailed: Bool {
+        subscriptionEntitlements == nil && loadedEntitlements.hasFailed
+    }
+
+    /// Las secciones cargan y fallan por separado. «Mis compras» pide cada elemento comprado
+    /// al catálogo, así que solo se carga cuando está a la vista.
     public func load() async {
         async let loadedPlaylists: Void = playlists.load()
         async let loadedLikes: Void = likedTracks.load()
         async let loadedHistory: Void = history.load()
         _ = await (loadedPlaylists, loadedLikes, loadedHistory)
+        if section == .purchases { await loadPurchasesSection() }
     }
 
     /// Recarga solo la sección visible, al cambiar a ella.
@@ -55,6 +77,26 @@ public final class LibraryViewModel {
         case .playlists: await playlists.load()
         case .likes: await likedTracks.load()
         case .history: await history.load()
+        case .purchases: await loadPurchasesSection()
+        }
+    }
+
+    private func loadPurchasesSection() async {
+        async let loadedPurchases: Void = purchases.load()
+        await loadSubscription()
+        await loadedPurchases
+    }
+
+    public func loadSubscription() async {
+        await entitlements?.refresh()
+        guard entitlements?.entitlements == nil else { return }
+        loadedEntitlements = loadedEntitlements.reloading
+        do {
+            loadedEntitlements = .loaded(try await billing.entitlements())
+        } catch is CancellationError {
+            return
+        } catch {
+            if loadedEntitlements.value == nil { loadedEntitlements = .failed }
         }
     }
 }

@@ -5,6 +5,45 @@ import Testing
 
 import LibraryFeature
 
+/// Compras y derechos configurables.
+private struct FakeBilling: BillingRepository {
+    var records: [PurchaseRecord] = []
+    var current: Result<Entitlements, BillingError> = .success(Entitlements(hasActiveSubscription: false))
+    var purchasesError: BillingError?
+
+    func entitlements() async throws -> Entitlements { try current.get() }
+    func plans() async throws -> [Plan] { [] }
+    func purchases(cursor: String?) async throws -> Page<PurchaseRecord> {
+        if let purchasesError { throw purchasesError }
+        return Page(items: records)
+    }
+    func subscribe(toPlan id: Plan.ID) async throws -> BillingOutcome { .completed }
+    func purchaseTrack(_ track: Track) async throws -> BillingOutcome { .completed }
+    func purchaseAlbum(_ album: Album) async throws -> BillingOutcome { .completed }
+    func restorePurchases() async throws -> Entitlements { try current.get() }
+    func cancelSubscription() async throws -> Entitlements { try current.get() }
+}
+
+private func purchase(_ id: String, _ type: PurchaseRecord.ItemType, _ itemID: String) -> PurchaseRecord {
+    PurchaseRecord(
+        id: id, itemType: type, itemID: itemID,
+        price: Money(cents: 100, currencyCode: "PEN"), purchasedAt: Date(timeIntervalSince1970: 0)
+    )
+}
+
+@MainActor
+private func makeViewModel(
+    repository: any LibraryRepository = FakeLibrary(),
+    billing: FakeBilling = FakeBilling()
+) -> LibraryViewModel {
+    LibraryViewModel(
+        repository: repository,
+        billing: billing,
+        catalog: SampleCatalogRepository(),
+        tracks: SampleTrackListRepository()
+    )
+}
+
 /// Biblioteca configurable que recuerda lo que se le pide cambiar.
 private final class FakeLibrary: LibraryRepository {
     struct Calls {
@@ -106,7 +145,7 @@ struct LibraryTests {
     }
 
     @Test func unaSeccionQueFallaNoImpideLasDemas() async {
-        let viewModel = LibraryViewModel(repository: FakeLibrary(likedPages: [[tracks[0]]]))
+        let viewModel = makeViewModel(repository: FakeLibrary(likedPages: [[tracks[0]]]))
 
         await viewModel.load()
 
@@ -117,7 +156,7 @@ struct LibraryTests {
     }
 
     @Test func laPaginaSiguienteSeAnade() async {
-        let viewModel = LibraryViewModel(repository: FakeLibrary(likedPages: [[tracks[0]], [tracks[1]]]))
+        let viewModel = makeViewModel(repository: FakeLibrary(likedPages: [[tracks[0]], [tracks[1]]]))
         await viewModel.load()
 
         await viewModel.likedTracks.loadNextPage()
@@ -157,5 +196,62 @@ struct LibraryTests {
 
         #expect(!didAdd)
         #expect(viewModel.errorMessage == "Esta lista ya está llena.")
+    }
+
+    @Test func misComprasMuestraAlbumesYPistasEnOrden() async {
+        let album = SampleData.albums[0]
+        let viewModel = makeViewModel(billing: FakeBilling(records: [
+            purchase("p1", .track, tracks[0].id),
+            purchase("p2", .album, album.id)
+        ]))
+        viewModel.section = .purchases
+
+        await viewModel.loadCurrentSection()
+
+        #expect(viewModel.purchases.state.value == [.track(tracks[0]), .album(album)])
+    }
+
+    @Test func misComprasSoloSeCargaCuandoEstaALaVista() async {
+        let viewModel = makeViewModel()
+
+        await viewModel.load()
+
+        #expect(viewModel.purchases.state.value == nil)
+    }
+
+    @Test func laSuscripcionVieneDeLosDerechosDelBackend() async {
+        let current = Entitlements(
+            hasActiveSubscription: true,
+            subscription: SubscriptionState(
+                planID: "plan", interval: .annual, status: .active,
+                currentPeriodEnd: Date(timeIntervalSince1970: 1_800_000_000), cancelsAtPeriodEnd: false
+            )
+        )
+        let viewModel = makeViewModel(billing: FakeBilling(current: .success(current)))
+        viewModel.section = .purchases
+
+        await viewModel.load()
+
+        #expect(viewModel.subscriptionEntitlements == current)
+        #expect(!viewModel.subscriptionFailed)
+    }
+
+    @Test func unFalloDeLasComprasNoOcultaLaSuscripcion() async {
+        let viewModel = makeViewModel(billing: FakeBilling(purchasesError: .offline))
+        viewModel.section = .purchases
+
+        await viewModel.loadCurrentSection()
+
+        #expect(viewModel.purchases.loadError == .offline)
+        #expect(viewModel.subscriptionEntitlements != nil)
+    }
+
+    @Test func siNoSeLeenLosDerechosSeOfreceReintentar() async {
+        let viewModel = makeViewModel(billing: FakeBilling(current: .failure(.offline)))
+        viewModel.section = .purchases
+
+        await viewModel.loadCurrentSection()
+
+        #expect(viewModel.subscriptionFailed)
     }
 }

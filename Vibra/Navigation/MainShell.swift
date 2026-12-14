@@ -117,11 +117,16 @@ struct MainShell: View {
             LibraryView(
                 viewModel: LibraryViewModel(
                     repository: environment.library,
+                    billing: environment.billing,
+                    catalog: environment.catalog,
+                    tracks: environment.tracks,
                     likes: environment.likes,
                     entitlements: environment.entitlements
                 ),
                 onSelectPlaylist: { router.push(.playlist(id: $0.id)) },
-                onSelectTrack: { open($0) }
+                onSelectTrack: { open($0) },
+                onSelectAlbum: { router.push(.album(id: $0.id)) },
+                onShowPlans: { router.present(.paywall) }
             )
         case .account:
             AccountView(

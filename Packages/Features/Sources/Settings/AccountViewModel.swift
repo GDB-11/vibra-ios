@@ -7,17 +7,6 @@ public struct AccountContent: Sendable {
     public let entitlements: Entitlements
 }
 
-/// Estado de la suscripción tal como se muestra en Cuenta.
-public struct SubscriptionSummary: Equatable, Sendable {
-    public let title: String
-    public let detail: String?
-
-    public init(title: String, detail: String?) {
-        self.title = title
-        self.detail = detail
-    }
-}
-
 @Observable
 @MainActor
 public final class AccountViewModel {
@@ -50,7 +39,7 @@ public final class AccountViewModel {
     }
 
     public var subscriptionSummary: SubscriptionSummary {
-        Self.summary(for: currentEntitlements)
+        SubscriptionSummary(entitlements: currentEntitlements)
     }
 
     /// Solo se puede cancelar una suscripción activa que todavía se renueva.
@@ -125,39 +114,5 @@ public final class AccountViewModel {
     /// Cierra la sesión local aunque falle la llamada remota.
     public func signOut() async {
         try? await auth.signOut()
-    }
-
-    static func summary(for entitlements: Entitlements?) -> SubscriptionSummary {
-        guard let subscription = entitlements?.subscription else {
-            return SubscriptionSummary(title: String(localized: "Gratis"), detail: nil)
-        }
-        let end = subscription.currentPeriodEnd.formatted(date: .long, time: .omitted)
-        return switch subscription.status {
-        case .active where subscription.cancelsAtPeriodEnd:
-            SubscriptionSummary(
-                title: String(localized: "Premium · cancelada"),
-                detail: String(localized: "No se renovará. Acceso hasta el \(end).")
-            )
-        case .active:
-            SubscriptionSummary(
-                title: String(localized: "Premium"),
-                detail: String(localized: "Se renueva el \(end).")
-            )
-        case .pastDue:
-            SubscriptionSummary(
-                title: String(localized: "Pago pendiente"),
-                detail: String(localized: "No se pudo renovar. Periodo hasta el \(end).")
-            )
-        case .canceled:
-            SubscriptionSummary(
-                title: String(localized: "Cancelada"),
-                detail: String(localized: "Caducó el \(end).")
-            )
-        case .expired:
-            SubscriptionSummary(
-                title: String(localized: "Caducada"),
-                detail: String(localized: "Caducó el \(end).")
-            )
-        }
     }
 }
