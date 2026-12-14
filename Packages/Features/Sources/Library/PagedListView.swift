@@ -6,6 +6,8 @@ import SwiftUI
 struct PagedListView<Item: Identifiable & Sendable, Header: View, Row: View>: View {
     let list: PagedList<Item>
     let emptyMessage: String
+    /// Botón bajo el mensaje de lista vacía.
+    var emptyAction: (title: String, perform: () -> Void)? = nil
     @ViewBuilder let header: () -> Header
     @ViewBuilder let row: (Item) -> Row
 
@@ -33,6 +35,10 @@ struct PagedListView<Item: Identifiable & Sendable, Header: View, Row: View>: Vi
                     // Una página puede llegar vacía y aun así tener más.
                     if items.isEmpty && list.nextCursor == nil {
                         EmptyStateView(emptyMessage)
+                        if let emptyAction {
+                            Button(emptyAction.title, action: emptyAction.perform)
+                                .buttonStyle(AeroSecondaryButtonStyle())
+                        }
                     }
 
                     if let message = list.nextPageError?.libraryMessage {
