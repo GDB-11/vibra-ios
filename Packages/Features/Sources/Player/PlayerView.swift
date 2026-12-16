@@ -97,6 +97,12 @@ public struct PlayerView: View {
             progressSection(viewModel.displayedNowPlaying ?? nowPlaying)
 
             controls(isPlaying: nowPlaying.isPlaying)
+
+            TrackActionButtons(
+                trackID: nowPlaying.track.id,
+                title: nowPlaying.track.title,
+                canDownload: !nowPlaying.track.isLocked && !nowPlaying.isPreview
+            )
         }
         .padding(.vertical, 20)
     }

@@ -15,6 +15,8 @@ struct MainShell: View {
     let environment: AppEnvironment
     @Bindable var router: AppRouter
     @State private var managesSubscription = false
+    /// Hoja que se presenta sobre el reproductor, sin cerrarlo.
+    @State private var playerSheet: SheetDestination?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,9 +33,9 @@ struct MainShell: View {
         }
         .background { AeroBackground() }
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .environment(\.trackActions, trackActions)
+        .environment(\.trackActions, trackActions { router.sheet = $0 })
         .sheet(item: $router.sheet, onDismiss: { router.sheetDidDismiss() }) { destination in
-            sheetContent(destination)
+            sheetContent(destination) { router.sheet = nil }
         }
         .fullScreenCover(item: $router.cover, onDismiss: { router.coverDidDismiss() }) { cover in
             coverContent(cover)
@@ -44,13 +46,13 @@ struct MainShell: View {
     }
 
     /// Me gusta y menú de las filas de canciones de todas las pantallas.
-    private var trackActions: TrackActions {
+    private func trackActions(present: @escaping (SheetDestination) -> Void) -> TrackActions {
         let likes = environment.likes
         let downloads = environment.downloads
         return TrackActions(
             isLiked: { likes.isLiked($0) },
             toggleLike: { trackID in Task { await likes.toggle(trackID) } },
-            addToPlaylist: { router.sheet = .addToPlaylist(trackID: $0, title: $1) },
+            addToPlaylist: { present(.addToPlaylist(trackID: $0, title: $1)) },
             downloadStatus: { downloads.state(for: $0).map(Self.rowStatus) },
             download: { downloads.download(trackID: $0) },
             removeDownload: { downloads.remove(trackID: $0) }
@@ -279,7 +281,10 @@ struct MainShell: View {
         router.present(sheet: .lockedTrack(track, hasPreview: hasPreview))
     }
 
-    private func sheetContent(_ destination: SheetDestination) -> some View {
+    private func sheetContent(
+        _ destination: SheetDestination,
+        onCloseAddToPlaylist: @escaping () -> Void
+    ) -> some View {
         Group {
             switch destination {
             case .lockedTrack(let track, let hasPreview):
@@ -298,7 +303,7 @@ struct MainShell: View {
                 AddToPlaylistView(
                     viewModel: AddToPlaylistViewModel(trackID: trackID, repository: environment.library),
                     trackTitle: title,
-                    onClose: { router.sheet = nil }
+                    onClose: onCloseAddToPlaylist
                 )
             }
         }
@@ -338,6 +343,18 @@ struct MainShell: View {
                 viewModel: PlayerViewModel(playback: environment.playback, likes: environment.likes),
                 onMinimize: { router.cover = nil }
             )
+            .environment(\.trackActions, trackActions { playerSheet = $0 })
+            // El aviso de la barra inferior queda tapado por el reproductor.
+            .safeAreaInset(edge: .bottom) {
+                if let message = environment.downloads.errorMessage {
+                    NoticeBanner(message, isError: true) { environment.downloads.dismissError() }
+                        .padding(.horizontal, 20)
+                }
+            }
+            .sheet(item: $playerSheet) { destination in
+                sheetContent(destination) { playerSheet = nil }
+            }
+            .onDisappear { playerSheet = nil }
         case .subscription:
             SubscriptionEntryView(
                 viewModel: SubscriptionEntryViewModel(entitlements: environment.entitlements),
