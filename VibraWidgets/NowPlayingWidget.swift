@@ -68,7 +68,7 @@ struct NowPlayingWidgetView: View {
                 .foregroundStyle(Theme.tertiaryText)
             HStack(spacing: 12) {
                 NowPlayingHeader(state: state, artworkSize: 60)
-                PlayStateOrb(isPlaying: state.isPlaying, size: 38)
+                PlayPauseButton(isPlaying: state.isPlaying, size: 38)
             }
             Label(
                 state.isPlaying ? String(localized: "Reproduciendo") : String(localized: "En pausa"),

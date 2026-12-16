@@ -76,6 +76,43 @@ struct PlaybackCommandsTests {
         #expect(engine.isPlaying)
     }
 
+    @Test func elBotonPausaYReanudaSinAlternarSiSeRepite() async throws {
+        let service = makeService(FakeStreaming(access: .granted(url: fullURL)))
+        let commands = PlaybackCommands(playback: service)
+        let track = try #require(SampleData.tracks.first)
+        _ = await commands.play(track)
+
+        #expect(await commands.setPlaying(false) == .paused)
+        #expect(await commands.setPlaying(false) == .paused)
+        #expect(!engine.isPlaying)
+        #expect(service.nowPlaying?.isPlaying == false)
+
+        #expect(await commands.setPlaying(true) == .playing(track))
+        #expect(await commands.setPlaying(true) == .playing(track))
+        #expect(engine.isPlaying)
+        #expect(service.nowPlaying?.isPlaying == true)
+    }
+
+    @Test func elBotonSinPistaAbiertaNoHaceNada() async {
+        let commands = PlaybackCommands(playback: makeService(FakeStreaming(access: nil)))
+
+        #expect(await commands.setPlaying(true) == .nothingToPlay)
+        #expect(await commands.setPlaying(false) == .nothingToPlay)
+    }
+
+    @Test func elBotonNoReiniciaUnaPistaTerminada() async throws {
+        let service = makeService(FakeStreaming(access: .granted(url: fullURL)))
+        let commands = PlaybackCommands(playback: service)
+        let track = try #require(SampleData.tracks.first)
+        _ = await commands.play(track)
+        engine.onEvent?(.finished)
+
+        #expect(await commands.setPlaying(true) == .nothingToPlay)
+        #expect(!engine.isPlaying)
+        #expect(engine.seeks.isEmpty)
+        #expect(service.nowPlaying?.isFinished == true)
+    }
+
     @Test func sinPistaAbiertaNoHayNadaQueReanudarNiPausar() async {
         let commands = PlaybackCommands(playback: makeService(FakeStreaming(access: nil)))
 

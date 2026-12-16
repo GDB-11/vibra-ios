@@ -1,10 +1,11 @@
+import AppIntents
 import DesignSystem
 import SwiftUI
 import UIKit
 import WidgetShared
 
 // Los widgets no pueden desenfocar en vivo de forma fiable, así que el cristal se simula con degradados.
-// Los controles son solo visuales: para que respondan hará falta App Intents.
+// Solo reproducir y pausar están conectados; anterior y siguiente esperan a la cola de reproducción.
 
 /// Portada, título y artista.
 struct NowPlayingHeader: View {
@@ -65,6 +66,22 @@ struct PlayStateOrb: View {
             .background(Theme.gloss, in: Circle())
             .overlay { Circle().stroke(Theme.rim, lineWidth: 1) }
             .accessibilityHidden(true)
+    }
+}
+
+/// La esfera como botón. El intent se ejecuta en el proceso de la app, sin abrirla.
+struct PlayPauseButton: View {
+    let isPlaying: Bool
+    let size: CGFloat
+
+    var body: some View {
+        Button(intent: SetPlaybackIntent(playing: !isPlaying)) {
+            PlayStateOrb(isPlaying: isPlaying, size: size)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isPlaying ? String(localized: "Pausar") : String(localized: "Reproducir"))
     }
 }
 

@@ -5,6 +5,7 @@ import AppIntents
 import Domain
 import Persistence
 import SwiftUI
+import WidgetShared
 
 /// Punto de entrada de la app. El objetivo se mantiene delgado:
 /// composición, inyección de dependencias y navegación.
@@ -17,6 +18,8 @@ struct VibraApp: App {
         self.environment = environment
         // Aquí y no en una vista: un atajo puede arrancar la app sin mostrar ninguna.
         AppDependencyManager.shared.add(dependency: environment)
+        let surfaceControls = PlaybackSurfaceHandler.live(playback: environment.playback)
+        AppDependencyManager.shared.add(dependency: surfaceControls)
     }
 
     var body: some Scene {

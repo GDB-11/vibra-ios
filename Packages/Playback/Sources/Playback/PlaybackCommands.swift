@@ -1,7 +1,7 @@
 import Domain
 
 /// Órdenes de reproducción que esperan el resultado, para quien no tiene una pantalla donde verlo
-/// (Siri y Atajos).
+/// (Siri, Atajos, el widget y la Live Activity).
 ///
 /// No decide quién puede oír qué: pide la pista y cuenta lo que respondió el backend (decisión 009).
 @MainActor
@@ -55,6 +55,15 @@ public struct PlaybackCommands {
             playback.togglePlayPause()
         }
         return .paused
+    }
+
+    /// Deja la pista abierta sonando o en pausa, para los botones del widget y la Live Activity.
+    ///
+    /// Recibe el estado pedido en vez de alternar: un botón con el icono atrasado no hace lo contrario
+    /// de lo que muestra. Una pista terminada cuenta como ninguna, igual que fuera de la app.
+    public func setPlaying(_ playing: Bool) async -> Outcome {
+        guard let current = playback.nowPlaying, !current.isFinished else { return .nothingToPlay }
+        return playing ? await resume() : pause()
     }
 
     private func outcome(for track: Track) -> Outcome {

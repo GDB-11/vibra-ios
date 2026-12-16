@@ -51,22 +51,28 @@ struct LockScreenNowPlayingView: View {
     }
 }
 
-/// Anterior, reproducir o pausar y siguiente. Solo visuales.
+/// Anterior, reproducir o pausar y siguiente. Solo el del centro es un botón;
+/// los otros dos se atenúan mientras no haya cola de reproducción.
 struct TransportIcons: View {
     let isPlaying: Bool
 
     var body: some View {
         HStack {
-            Image(systemName: "backward.fill")
+            unavailable("backward.fill")
             Spacer()
-            PlayStateOrb(isPlaying: isPlaying, size: 40)
+            PlayPauseButton(isPlaying: isPlaying, size: 40)
             Spacer()
-            Image(systemName: "forward.fill")
+            unavailable("forward.fill")
         }
         .font(.title3)
         .foregroundStyle(.white)
         .padding(.horizontal, 28)
-        .accessibilityHidden(true)
+    }
+
+    private func unavailable(_ systemImage: String) -> some View {
+        Image(systemName: systemImage)
+            .opacity(0.3)
+            .accessibilityHidden(true)
     }
 }
 
