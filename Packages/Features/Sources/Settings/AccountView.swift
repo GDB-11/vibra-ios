@@ -4,17 +4,19 @@ import SwiftUI
 
 public struct AccountView: View {
     @State private var viewModel: AccountViewModel
-    @State private var confirmsCancellation = false
     private let onOpenSubscription: () -> Void
+    private let onCancelSubscription: () -> Void
     private let onSignOut: () -> Void
 
     public init(
         viewModel: AccountViewModel,
         onOpenSubscription: @escaping () -> Void,
+        onCancelSubscription: @escaping () -> Void,
         onSignOut: @escaping () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onOpenSubscription = onOpenSubscription
+        self.onCancelSubscription = onCancelSubscription
         self.onSignOut = onSignOut
     }
 
@@ -24,9 +26,6 @@ public struct AccountView: View {
         } content: { content in
             ScrollView {
                 VStack(spacing: 16) {
-                    if let notice = viewModel.notice {
-                        NoticeBanner(notice.text, isError: notice.kind == .error) { viewModel.notice = nil }
-                    }
                     profileCard(content.user)
                     settingsCard()
                     if viewModel.canCancelSubscription {
@@ -99,27 +98,13 @@ public struct AccountView: View {
         .aeroCard(.subtle, cornerRadius: 16)
     }
 
+    /// Solo el usuario puede desactivar la renovación, desde la hoja de Apple; la app lo detecta después.
     private var cancelButton: some View {
-        Button {
-            confirmsCancellation = true
-        } label: {
+        Button(action: onCancelSubscription) {
             Text(String(localized: "Cancelar suscripción"))
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(AeroSecondaryButtonStyle(foreground: Theme.destructive))
-        .disabled(viewModel.isCancelling)
-        .confirmationDialog(
-            String(localized: "¿Cancelar la suscripción?"),
-            isPresented: $confirmsCancellation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "Cancelar suscripción"), role: .destructive) {
-                Task { await viewModel.cancelSubscription() }
-            }
-            Button(String(localized: "Mantener"), role: .cancel) {}
-        } message: {
-            Text(String(localized: "Conservarás el acceso hasta el final del periodo ya pagado."))
-        }
     }
 
     @ViewBuilder
@@ -218,6 +203,7 @@ public struct AccountView: View {
     AccountView(
         viewModel: AccountViewModel(auth: SampleAuthRepository(), billing: SampleBillingRepository()),
         onOpenSubscription: {},
+        onCancelSubscription: {},
         onSignOut: {}
     )
     .preferredColorScheme(.dark)

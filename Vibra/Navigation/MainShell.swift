@@ -5,6 +5,7 @@ import LibraryFeature
 import PlayerFeature
 import SearchFeature
 import SettingsFeature
+import StoreKit
 import SubscriptionFeature
 import SwiftUI
 
@@ -12,6 +13,7 @@ import SwiftUI
 struct MainShell: View {
     let environment: AppEnvironment
     @Bindable var router: AppRouter
+    @State private var managesSubscription = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -153,11 +155,18 @@ struct MainShell: View {
                     entitlements: environment.entitlements
                 ),
                 onOpenSubscription: { openSubscription() },
+                onCancelSubscription: { managesSubscription = true },
                 onSignOut: {
                     environment.playback.stop()
                     router.signOut()
                 }
             )
+            .manageSubscriptionsSheet(isPresented: $managesSubscription)
+            .onChange(of: managesSubscription) { _, isPresented in
+                // Al cerrar la hoja se revisa la renovación: si se desactivó, se comunica al backend.
+                guard !isPresented else { return }
+                Task { await environment.purchases?.appBecameActive() }
+            }
         }
     }
 

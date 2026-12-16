@@ -16,8 +16,6 @@ public final class AccountViewModel {
     public private(set) var purchasesCursor: String?
     public private(set) var purchasesFailed = false
     public private(set) var isLoadingPurchases = false
-    public private(set) var isCancelling = false
-    public var notice: BillingNotice?
 
     private let auth: any AuthRepository
     private let billing: any BillingRepository
@@ -82,32 +80,6 @@ public final class AccountViewModel {
         } catch {
             // El resto de la cuenta sigue siendo útil: solo la lista de compras ofrece reintentar.
             purchasesFailed = true
-        }
-    }
-
-    /// Cancela la renovación. El acceso dura hasta el fin del periodo.
-    public func cancelSubscription() async {
-        guard canCancelSubscription, !isCancelling else { return }
-        isCancelling = true
-        notice = nil
-        defer { isCancelling = false }
-        do {
-            let updated = try await billing.cancelSubscription()
-            if let user = state.value?.user {
-                state = .loaded(AccountContent(user: user, entitlements: updated))
-            }
-            await entitlements?.refresh()
-            if let end = updated.subscription?.currentPeriodEnd {
-                notice = .info(String(localized: "Suscripción cancelada. Conservas el acceso hasta el \(end.displayDate())."))
-            } else {
-                notice = .info(String(localized: "Suscripción cancelada."))
-            }
-        } catch is CancellationError {
-            return
-        } catch let error as BillingError {
-            notice = BillingNotice(error: error)
-        } catch {
-            notice = BillingNotice(error: .unexpected)
         }
     }
 

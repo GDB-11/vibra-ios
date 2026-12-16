@@ -45,7 +45,6 @@ private func lockedAlbum() -> Album {
 private actor StubBilling: BillingRepository {
     var outcome: Result<BillingOutcome, BillingError> = .success(.completed)
     var restore: Result<Entitlements, BillingError> = .success(Entitlements(hasActiveSubscription: false))
-    var cancel: Result<Entitlements, BillingError> = .success(subscription(cancels: true))
     var current = Entitlements(hasActiveSubscription: false)
     var pages: [String?: Page<PurchaseRecord>] = [:]
     var purchasesFailure: BillingError?
@@ -54,7 +53,6 @@ private actor StubBilling: BillingRepository {
 
     func setOutcome(_ value: Result<BillingOutcome, BillingError>) { outcome = value }
     func setRestore(_ value: Result<Entitlements, BillingError>) { restore = value }
-    func setCancel(_ value: Result<Entitlements, BillingError>) { cancel = value }
     func setCurrent(_ value: Entitlements) { current = value }
     func setPages(_ value: [String?: Page<PurchaseRecord>]) { pages = value }
     func failPurchases(_ error: BillingError?) { purchasesFailure = error }
@@ -75,7 +73,7 @@ private actor StubBilling: BillingRepository {
     func purchaseTrack(_ track: Track) async throws -> BillingOutcome { try await buy() }
     func purchaseAlbum(_ album: Album) async throws -> BillingOutcome { try await buy() }
     func restorePurchases() async throws -> Entitlements { try restore.get() }
-    func cancelSubscription() async throws -> Entitlements { try cancel.get() }
+    func cancelSubscription() async throws -> Entitlements { subscription(cancels: true) }
 
     private func buy() async throws -> BillingOutcome {
         purchaseCalls += 1
@@ -280,31 +278,6 @@ struct BillingViewModelTests {
         await billing.setCurrent(subscription(cancels: true))
         await viewModel.load()
         #expect(!viewModel.canCancelSubscription)
-    }
-
-    @Test func cancelingUpdatesTheAccountAndTheLocks() async {
-        await billing.setCurrent(subscription())
-        let viewModel = AccountViewModel(auth: SampleAuthRepository(), billing: billing, entitlements: spy)
-        await viewModel.load()
-
-        await viewModel.cancelSubscription()
-
-        #expect(viewModel.state.value?.entitlements.subscription?.cancelsAtPeriodEnd == true)
-        #expect(viewModel.notice?.kind == .info)
-        #expect(spy.refreshes == 1)
-        #expect(!viewModel.isCancelling)
-    }
-
-    @Test func aFailedCancellationIsShownAndKeepsTheSubscription() async {
-        await billing.setCurrent(subscription())
-        await billing.setCancel(.failure(.offline))
-        let viewModel = AccountViewModel(auth: SampleAuthRepository(), billing: billing)
-        await viewModel.load()
-
-        await viewModel.cancelSubscription()
-
-        #expect(viewModel.notice == BillingNotice(error: .offline))
-        #expect(viewModel.canCancelSubscription)
     }
 
     @Test func accountPagesThroughThePurchases() async {
