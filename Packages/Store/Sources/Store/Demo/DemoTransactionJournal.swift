@@ -31,7 +31,7 @@ actor DemoTransactionJournal {
     func all() throws -> [DemoTransactionRecord] {
         if let records { return records }
         var loaded: [DemoTransactionRecord] = []
-        if FileManager.default.fileExists(atPath: fileURL.path()) {
+        if FileManager.default.fileExists(atPath: fileURL.path(percentEncoded: false)) {
             loaded = try JSONDecoder().decode([DemoTransactionRecord].self, from: Data(contentsOf: fileURL))
         }
         records = loaded

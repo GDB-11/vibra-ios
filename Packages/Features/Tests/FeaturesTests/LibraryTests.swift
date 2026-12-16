@@ -504,7 +504,8 @@ struct LibraryQueueTests {
         let repository = FakeLibrary(playlistEntries: [
             PlaylistEntry(id: "e1", track: a), PlaylistEntry(id: "e2", track: b), PlaylistEntry(id: "e3", track: c)
         ])
-        let viewModel = ReorderPlaylistViewModel(playlistID: "lista", repository: repository)
+        let viewModel = PlaylistDetailViewModel(playlistID: "lista", repository: repository)
+            .makeReorderViewModel()
         await viewModel.load()
 
         // Hacia abajo, `onMove` cuenta la fila que todavía no se ha sacado.
