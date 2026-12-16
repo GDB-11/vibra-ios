@@ -62,6 +62,8 @@ nonisolated enum SheetDestination: Identifiable {
 nonisolated enum Cover: String, Identifiable {
     case player
     case paywall
+    /// Muro de pago o estado de la suscripción, según los derechos.
+    case subscription
 
     var id: String { rawValue }
 }

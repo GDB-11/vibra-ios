@@ -91,13 +91,16 @@ struct MainShell: View {
             AeroLogo(size: 36, showsShine: false)
                 .accessibilityRepresentation { Text(String(localized: "Vibra")) }
             Spacer()
+            let isSubscribed = environment.entitlements.entitlements?.hasActiveSubscription == true
             Button {
-                router.present(.paywall)
+                openSubscription()
             } label: {
-                AeroBadge(environment.entitlements.entitlements?.hasActiveSubscription == true ? String(localized: "Premium") : String(localized: "Gratis"))
+                AeroBadge(isSubscribed ? String(localized: "Premium") : String(localized: "Gratis"))
             }
             .buttonStyle(.plain)
-            .accessibilityHint(String(localized: "Muestra los planes"))
+            .accessibilityHint(
+                isSubscribed ? String(localized: "Muestra tu suscripción") : String(localized: "Muestra los planes")
+            )
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
@@ -140,7 +143,7 @@ struct MainShell: View {
                 onSelectPlaylist: { router.push(.playlist(id: $0.id)) },
                 onSelectTrack: { open($0) },
                 onSelectAlbum: { router.push(.album(id: $0.id)) },
-                onShowPlans: { router.present(.paywall) }
+                onOpenSubscription: { openSubscription() }
             )
         case .account:
             AccountView(
@@ -149,7 +152,7 @@ struct MainShell: View {
                     billing: environment.billing,
                     entitlements: environment.entitlements
                 ),
-                onOpenSubscription: { router.present(.paywall) },
+                onOpenSubscription: { openSubscription() },
                 onSignOut: {
                     environment.playback.stop()
                     router.signOut()
@@ -235,6 +238,12 @@ struct MainShell: View {
 
     // MARK: - Presentaciones
 
+    /// Insignia, Cuenta y Biblioteca entran por aquí: `SubscriptionEntryView` consulta los derechos
+    /// y elige entre el muro de pago y el estado de la suscripción.
+    private func openSubscription() {
+        router.present(.subscription)
+    }
+
     /// Siempre se pide la reproducción: quién puede oír qué lo decide el backend.
     private func open(_ track: Track) {
         environment.playback.play(track, isPreview: false)
@@ -306,6 +315,14 @@ struct MainShell: View {
             PlayerView(
                 viewModel: PlayerViewModel(playback: environment.playback, likes: environment.likes),
                 onMinimize: { router.cover = nil }
+            )
+        case .subscription:
+            SubscriptionEntryView(
+                viewModel: SubscriptionEntryViewModel(entitlements: environment.entitlements),
+                makePaywall: {
+                    PaywallViewModel(billing: environment.billing, entitlements: environment.entitlements)
+                },
+                onClose: { router.cover = nil }
             )
         case .paywall:
             PaywallView(

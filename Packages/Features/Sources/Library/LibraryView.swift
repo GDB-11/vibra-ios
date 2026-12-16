@@ -7,20 +7,20 @@ public struct LibraryView: View {
     private let onSelectPlaylist: (Playlist) -> Void
     private let onSelectTrack: (Track) -> Void
     private let onSelectAlbum: (Album) -> Void
-    private let onShowPlans: () -> Void
+    private let onOpenSubscription: () -> Void
 
     public init(
         viewModel: LibraryViewModel,
         onSelectPlaylist: @escaping (Playlist) -> Void,
         onSelectTrack: @escaping (Track) -> Void,
         onSelectAlbum: @escaping (Album) -> Void,
-        onShowPlans: @escaping () -> Void
+        onOpenSubscription: @escaping () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onSelectPlaylist = onSelectPlaylist
         self.onSelectTrack = onSelectTrack
         self.onSelectAlbum = onSelectAlbum
-        self.onShowPlans = onShowPlans
+        self.onOpenSubscription = onOpenSubscription
     }
 
     public var body: some View {
@@ -133,7 +133,7 @@ public struct LibraryView: View {
                     : String(localized: "Aún no has comprado pistas ni álbumes."),
                 // El muro de pago solo se ofrece a quien no tiene una suscripción activa.
                 emptyAction: current != nil && !hasSubscription
-                    ? (title: String(localized: "Ver planes"), perform: onShowPlans)
+                    ? (title: String(localized: "Ver planes"), perform: onOpenSubscription)
                     : nil
             ) {
                 EmptyView()
@@ -152,7 +152,7 @@ public struct LibraryView: View {
             }
         }
 
-        return Button(action: onShowPlans) {
+        return Button(action: onOpenSubscription) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(summary.title)
@@ -179,7 +179,11 @@ public struct LibraryView: View {
         }
         .buttonStyle(.plain)
         .aeroCard(.subtle, cornerRadius: 16)
-        .accessibilityHint(String(localized: "Muestra los planes"))
+        .accessibilityHint(
+            entitlements.hasActiveSubscription
+                ? String(localized: "Muestra tu suscripción")
+                : String(localized: "Muestra los planes")
+        )
     }
 
     @ViewBuilder
@@ -223,7 +227,7 @@ public struct LibraryView: View {
         onSelectPlaylist: { _ in },
         onSelectTrack: { _ in },
         onSelectAlbum: { _ in },
-        onShowPlans: {}
+        onOpenSubscription: {}
     )
     .preferredColorScheme(.dark)
 }
@@ -239,7 +243,7 @@ public struct LibraryView: View {
         onSelectPlaylist: { _ in },
         onSelectTrack: { _ in },
         onSelectAlbum: { _ in },
-        onShowPlans: {}
+        onOpenSubscription: {}
     )
     .preferredColorScheme(.dark)
 }
