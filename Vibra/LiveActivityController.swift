@@ -1,4 +1,5 @@
 import ActivityKit
+import Dispatch
 import Domain
 import WidgetShared
 
@@ -21,7 +22,7 @@ enum LiveActivityController {
             await endAll()
             done.signal()
         }
-        _ = done.wait(timeout: .now() + .seconds(Int(timeout.components.seconds)))
+        _ = done.wait(timeout: DispatchTime.now() + .seconds(Int(timeout.components.seconds)))
     }
 
     // `@concurrent` mantiene cada `Activity`, que no es `Sendable`, fuera del actor principal.
