@@ -16,7 +16,7 @@ public struct SubscriptionSummary: Equatable, Sendable {
             self.init(title: String(localized: "Gratis"), detail: nil)
             return
         }
-        let end = subscription.currentPeriodEnd.formatted(date: .long, time: .omitted)
+        let end = subscription.currentPeriodEnd.displayDate()
         switch subscription.status {
         case .active where subscription.cancelsAtPeriodEnd:
             self.init(

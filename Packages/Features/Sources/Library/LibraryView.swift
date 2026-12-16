@@ -82,7 +82,7 @@ public struct LibraryView: View {
             } row: { event in
                 row(
                     event.track,
-                    subtitle: "\(event.track.artistName) · \(event.playedAt.formatted(date: .abbreviated, time: .shortened))"
+                    subtitle: "\(event.track.artistName) · \(event.playedAt.displayDateTime())"
                 )
             }
         case .purchases:

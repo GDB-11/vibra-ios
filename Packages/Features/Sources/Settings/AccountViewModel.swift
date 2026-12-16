@@ -98,7 +98,7 @@ public final class AccountViewModel {
             }
             await entitlements?.refresh()
             if let end = updated.subscription?.currentPeriodEnd {
-                notice = .info(String(localized: "Suscripción cancelada. Conservas el acceso hasta el \(end.formatted(date: .long, time: .omitted))."))
+                notice = .info(String(localized: "Suscripción cancelada. Conservas el acceso hasta el \(end.displayDate())."))
             } else {
                 notice = .info(String(localized: "Suscripción cancelada."))
             }

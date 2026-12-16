@@ -179,7 +179,7 @@ public struct AccountView: View {
                 Text(kind)
                     .font(.subheadline)
                     .foregroundStyle(.white)
-                Text(purchase.purchasedAt.formatted(date: .abbreviated, time: .omitted))
+                Text(purchase.purchasedAt.displayDate())
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
             }
