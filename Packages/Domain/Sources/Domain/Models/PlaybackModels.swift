@@ -13,6 +13,8 @@ public enum PlaybackIssue: Equatable, Sendable {
     /// El backend negó la pista completa.
     case locked(track: Track, hasPreview: Bool)
     case failed(track: Track, reason: ContentError)
+    /// Hay una descarga, pero su periodo terminó y no se pudo confirmar una renovación.
+    case downloadLocked(track: Track)
 }
 
 public struct NowPlaying: Hashable, Sendable {

@@ -20,6 +20,9 @@ public final class PlayerViewModel {
 
     /// Texto del fallo, o `nil` si no hay ninguno que avisar.
     public static func failureMessage(for issue: PlaybackIssue?) -> String? {
+        if case .downloadLocked = issue {
+            return String(localized: "Esta descarga está bloqueada. Conéctate a internet y comprueba que tu suscripción siga activa.")
+        }
         guard case .failed(_, let reason) = issue else { return nil }
         return switch reason {
         case .offline:

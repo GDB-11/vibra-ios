@@ -16,7 +16,7 @@ mkdir -p "$out"
 packages=("$@")
 run_app=false
 if [[ ${#packages[@]} -eq 0 ]]; then
-  packages=(Domain Networking Store Features Playback)
+  packages=(Domain Networking Persistence Store Features Playback)
   run_app=true
 fi
 

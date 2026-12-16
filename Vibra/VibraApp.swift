@@ -2,6 +2,7 @@
 import Store
 #endif
 import AppIntents
+import Persistence
 import SwiftUI
 
 /// Punto de entrada de la app. El objetivo se mantiene delgado:
@@ -23,6 +24,10 @@ struct VibraApp: App {
 #if DEBUG
                 .task { await StoreProductCheck.run() }
 #endif
+        }
+        // El sistema abre la app en segundo plano cuando termina una descarga.
+        .backgroundTask(.urlSession(DownloadService.sessionIdentifier)) { [downloads = environment.downloads] in
+            await downloads.handleBackgroundEvents()
         }
     }
 }

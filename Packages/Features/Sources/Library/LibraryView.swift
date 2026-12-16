@@ -30,7 +30,8 @@ public struct LibraryView: View {
                     AeroSegment(LibraryViewModel.Section.playlists, title: String(localized: "Listas")),
                     AeroSegment(LibraryViewModel.Section.likes, title: String(localized: "Me gusta")),
                     AeroSegment(LibraryViewModel.Section.history, title: String(localized: "Historial")),
-                    AeroSegment(LibraryViewModel.Section.purchases, title: String(localized: "Compras"))
+                    AeroSegment(LibraryViewModel.Section.purchases, title: String(localized: "Compras")),
+                    AeroSegment(LibraryViewModel.Section.downloads, title: String(localized: "Descargas"))
                 ],
                 selection: $viewModel.section
             )
@@ -86,6 +87,24 @@ public struct LibraryView: View {
             }
         case .purchases:
             purchasesContent
+        case .downloads:
+            downloadsContent
+        }
+    }
+
+    private var downloadsContent: some View {
+        ScrollView {
+            LazyVStack(spacing: 10) {
+                let tracks = viewModel.downloadedTracks
+                if tracks.isEmpty {
+                    EmptyStateView(String(localized: "Descarga una canción desde su menú para escucharla sin conexión."))
+                }
+                ForEach(tracks) { track in
+                    row(track, subtitle: "\(track.artistName) · \(track.albumTitle)")
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 6)
         }
     }
 

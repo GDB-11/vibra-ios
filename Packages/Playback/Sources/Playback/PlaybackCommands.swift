@@ -62,6 +62,9 @@ public struct PlaybackCommands {
         case .locked(let locked, _) where locked.id == track.id:
             playback.clearIssue()
             return .locked(track)
+        case .downloadLocked(let locked) where locked.id == track.id:
+            // Se conserva para que la app también muestre el aviso.
+            return .locked(track)
         case .failed(let failed, let reason) where failed.id == track.id:
             // Se conserva para que la app también muestre el aviso.
             return .failed(reason)

@@ -1,6 +1,7 @@
 import Domain
 import Foundation
 import Networking
+import Persistence
 import Playback
 import Store
 
@@ -21,6 +22,8 @@ struct AppEnvironment {
     /// Derechos del usuario que pintan los candados y la insignia.
     let entitlements: any EntitlementsProviding
     let playback: any PlaybackControlling
+    /// Canciones guardadas para escuchar sin conexión.
+    let downloads: any DownloadsControlling
     /// Compras con StoreKit. `nil` en las vistas previas.
     let purchases: PurchaseService?
 
@@ -52,6 +55,10 @@ struct AppEnvironment {
             streaming: RemoteStreamingRepository(connection: connection),
             billing: billing,
             entitlements: entitlements,
+            downloads: DownloadService.live(
+                access: RemoteDownloadAccessRepository(connection: connection),
+                catalog: catalog
+            ),
             purchases: purchases
         )
     }
@@ -67,7 +74,8 @@ struct AppEnvironment {
             library: SampleLibraryRepository(),
             streaming: SampleStreamingRepository(),
             billing: SampleBillingRepository(),
-            entitlements: SampleEntitlements()
+            entitlements: SampleEntitlements(),
+            downloads: SampleDownloads()
         )
     }
 
@@ -89,6 +97,7 @@ struct AppEnvironment {
         streaming: any StreamingRepository,
         billing: any BillingRepository,
         entitlements: any EntitlementsProviding,
+        downloads: any DownloadsControlling,
         purchases: PurchaseService? = nil
     ) -> AppEnvironment {
         AppEnvironment(
@@ -101,7 +110,8 @@ struct AppEnvironment {
             streaming: streaming,
             billing: billing,
             entitlements: entitlements,
-            playback: PlaybackService(streaming: streaming, history: library),
+            playback: PlaybackService(streaming: streaming, history: library, downloads: downloads),
+            downloads: downloads,
             purchases: purchases
         )
     }

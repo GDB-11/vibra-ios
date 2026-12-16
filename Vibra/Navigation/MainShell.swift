@@ -43,11 +43,24 @@ struct MainShell: View {
     /// Me gusta y menú de las filas de canciones de todas las pantallas.
     private var trackActions: TrackActions {
         let likes = environment.likes
+        let downloads = environment.downloads
         return TrackActions(
             isLiked: { likes.isLiked($0) },
             toggleLike: { trackID in Task { await likes.toggle(trackID) } },
-            addToPlaylist: { router.sheet = .addToPlaylist(trackID: $0, title: $1) }
+            addToPlaylist: { router.sheet = .addToPlaylist(trackID: $0, title: $1) },
+            downloadStatus: { downloads.state(for: $0).map(Self.rowStatus) },
+            download: { downloads.download(trackID: $0) },
+            removeDownload: { downloads.remove(trackID: $0) }
         )
+    }
+
+    private static func rowStatus(_ state: DownloadState) -> TrackDownloadStatus {
+        switch state {
+        case .downloading(let progress): .downloading(progress: progress)
+        case .ready: .ready
+        case .locked: .locked
+        case .failed: .failed
+        }
     }
 
     // MARK: - Pestañas
@@ -121,7 +134,8 @@ struct MainShell: View {
                     catalog: environment.catalog,
                     tracks: environment.tracks,
                     likes: environment.likes,
-                    entitlements: environment.entitlements
+                    entitlements: environment.entitlements,
+                    downloads: environment.downloads
                 ),
                 onSelectPlaylist: { router.push(.playlist(id: $0.id)) },
                 onSelectTrack: { open($0) },
@@ -197,6 +211,10 @@ struct MainShell: View {
             .padding(.horizontal, 12)
             if let message = environment.likes.errorMessage {
                 NoticeBanner(message, isError: true) { environment.likes.dismissError() }
+                    .padding(.horizontal, 12)
+            }
+            if let message = environment.downloads.errorMessage {
+                NoticeBanner(message, isError: true) { environment.downloads.dismissError() }
                     .padding(.horizontal, 12)
             }
             if let nowPlaying = environment.playback.nowPlaying {

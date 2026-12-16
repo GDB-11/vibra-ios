@@ -9,6 +9,7 @@ public final class LibraryViewModel {
         case likes
         case history
         case purchases
+        case downloads
     }
 
     public var section: Section = .playlists
@@ -22,6 +23,7 @@ public final class LibraryViewModel {
     private let likes: LikesStore?
     private let billing: any BillingRepository
     private let entitlements: (any EntitlementsProviding)?
+    private let downloads: (any DownloadsControlling)?
 
     public init(
         repository: any LibraryRepository,
@@ -29,8 +31,10 @@ public final class LibraryViewModel {
         catalog: any CatalogRepository,
         tracks: any TrackListRepository,
         likes: LikesStore? = nil,
-        entitlements: (any EntitlementsProviding)? = nil
+        entitlements: (any EntitlementsProviding)? = nil,
+        downloads: (any DownloadsControlling)? = nil
     ) {
+        self.downloads = downloads
         playlists = PagedList { try await repository.playlists(cursor: $0) }
         likedTracks = PagedList { cursor in
             let page = try await repository.likedTracks(cursor: cursor)
@@ -45,6 +49,9 @@ public final class LibraryViewModel {
         self.likes = likes
         self.entitlements = entitlements
     }
+
+    /// Lo descargado sale del dispositivo: no se carga de la red y se ve sin conexión.
+    public var downloadedTracks: [Track] { downloads?.tracks.map(\.track) ?? [] }
 
     /// Cambia cuando se marca o quita un me gusta: la lista se vuelve a pedir.
     public var likesChangeCount: Int { likes?.changeCount ?? 0 }
@@ -78,6 +85,7 @@ public final class LibraryViewModel {
         case .likes: await likedTracks.load()
         case .history: await history.load()
         case .purchases: await loadPurchasesSection()
+        case .downloads: break
         }
     }
 

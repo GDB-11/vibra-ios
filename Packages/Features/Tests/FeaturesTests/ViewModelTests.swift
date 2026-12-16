@@ -65,6 +65,7 @@ struct ViewModelTests {
 
         #expect(PlayerViewModel.failureMessage(for: viewModel.issue) != nil)
         #expect(PlayerViewModel.failureMessage(for: .locked(track: track, hasPreview: true)) == nil)
+        #expect(PlayerViewModel.failureMessage(for: .downloadLocked(track: track)) != nil)
 
         viewModel.dismissIssue()
 

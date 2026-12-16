@@ -4,7 +4,7 @@ import Observation
 
 /// Único reproductor de la app. Vive fuera de las vistas y de los ViewModels.
 ///
-/// Pide la URL a `StreamingRepository`, así que no sabe de dónde sale el audio.
+/// Si la pista está descargada usa el archivo local; si no, pide la URL a `StreamingRepository`.
 /// Nunca registra URLs firmadas.
 @Observable
 @MainActor
@@ -22,6 +22,7 @@ public final class PlaybackService: PlaybackControlling {
     @ObservationIgnored private let publisher: any NowPlayingPublishing
     @ObservationIgnored private let remoteCommands: any RemoteCommandHandling
     @ObservationIgnored private let history: (any PlayHistoryRecording)?
+    @ObservationIgnored private let downloads: (any LocalAudioProviding)?
 
     /// Carga en curso. Es visible en el módulo para que las pruebas puedan esperarla.
     @ObservationIgnored private(set) var loadTask: Task<Void, Never>?
@@ -36,14 +37,19 @@ public final class PlaybackService: PlaybackControlling {
     /// Último envío al historial. Es visible en el módulo para que las pruebas puedan esperarlo.
     @ObservationIgnored private(set) var historyTask: Task<Void, Never>?
 
-    public convenience init(streaming: any StreamingRepository, history: (any PlayHistoryRecording)? = nil) {
+    public convenience init(
+        streaming: any StreamingRepository,
+        history: (any PlayHistoryRecording)? = nil,
+        downloads: (any LocalAudioProviding)? = nil
+    ) {
         self.init(
             streaming: streaming,
             engine: AVPlayerAudioEngine(),
             session: SystemAudioSessionController(),
             publisher: SystemNowPlayingPublisher(),
             remoteCommands: SystemRemoteCommandController(),
-            history: history
+            history: history,
+            downloads: downloads
         )
     }
 
@@ -53,9 +59,11 @@ public final class PlaybackService: PlaybackControlling {
         session: any AudioSessionControlling,
         publisher: any NowPlayingPublishing,
         remoteCommands: any RemoteCommandHandling,
-        history: (any PlayHistoryRecording)? = nil
+        history: (any PlayHistoryRecording)? = nil,
+        downloads: (any LocalAudioProviding)? = nil
     ) {
         self.streaming = streaming
+        self.downloads = downloads
         self.engine = engine
         self.session = session
         self.publisher = publisher
@@ -86,12 +94,23 @@ public final class PlaybackService: PlaybackControlling {
             isPreview: isPreview
         )
 
-        loadTask = Task { [weak self, streaming = self.streaming] in
+        loadTask = Task { [weak self, streaming = self.streaming, downloads = self.downloads] in
+            let local = await downloads?.localAudio(trackID: track.id) ?? .notDownloaded
+            guard !Task.isCancelled else { return }
+
             let result: Result<StreamAccess, ContentError>
-            do {
-                result = .success(try await streaming.streamAccess(trackID: track.id))
-            } catch {
-                result = .failure(error as? ContentError ?? .unexpected)
+            switch local {
+            case .available(let fileURL):
+                result = .success(.granted(url: fileURL))
+            case .locked:
+                self?.abandon(with: .downloadLocked(track: track))
+                return
+            case .notDownloaded:
+                do {
+                    result = .success(try await streaming.streamAccess(trackID: track.id))
+                } catch {
+                    result = .failure(error as? ContentError ?? .unexpected)
+                }
             }
             // Otra pista o `stop()` dejan sin efecto una respuesta tardía.
             guard !Task.isCancelled else { return }

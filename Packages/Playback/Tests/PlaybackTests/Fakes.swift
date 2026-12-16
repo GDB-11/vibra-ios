@@ -60,6 +60,12 @@ struct FakeStreaming: StreamingRepository {
     }
 }
 
+struct FakeDownloads: LocalAudioProviding {
+    let audio: LocalAudio
+
+    func localAudio(trackID: String) async -> LocalAudio { audio }
+}
+
 /// Retiene cada petición hasta que la prueba la resuelve, para controlar el orden de llegada.
 actor GatedStreaming: StreamingRepository {
     private var pending: [String: CheckedContinuation<StreamAccess, Never>] = [:]

@@ -255,3 +255,37 @@ struct LibraryTests {
         #expect(viewModel.subscriptionFailed)
     }
 }
+
+@MainActor
+struct LibraryDownloadsTests {
+    private func makeViewModel(_ downloads: SampleDownloads?) -> LibraryViewModel {
+        LibraryViewModel(
+            repository: SampleLibraryRepository(),
+            billing: SampleBillingRepository(),
+            catalog: SampleCatalogRepository(),
+            tracks: SampleTrackListRepository(),
+            downloads: downloads
+        )
+    }
+
+    @Test func descargasMuestraLoGuardadoEnElDispositivo() throws {
+        let track = try #require(SampleData.tracks.first)
+        let viewModel = makeViewModel(SampleDownloads(tracks: [DownloadedTrack(track: track, availableUntil: nil)]))
+
+        #expect(viewModel.downloadedTracks == [track])
+    }
+
+    @Test func alQuitarUnaDescargaDesapareceDeLaSeccion() throws {
+        let track = try #require(SampleData.tracks.first)
+        let downloads = SampleDownloads(tracks: [DownloadedTrack(track: track, availableUntil: nil)])
+        let viewModel = makeViewModel(downloads)
+
+        downloads.remove(trackID: track.id)
+
+        #expect(viewModel.downloadedTracks.isEmpty)
+    }
+
+    @Test func sinDescargasLaSeccionEstaVacia() {
+        #expect(makeViewModel(nil).downloadedTracks.isEmpty)
+    }
+}

@@ -31,6 +31,52 @@ struct PlaybackServiceTests {
         return service
     }
 
+    // MARK: - Descargas
+
+    private func makeService(_ streaming: any StreamingRepository, local: LocalAudio) -> PlaybackService {
+        PlaybackService(
+            streaming: streaming,
+            engine: engine,
+            session: session,
+            publisher: publisher,
+            remoteCommands: remoteCommands,
+            downloads: FakeDownloads(audio: local)
+        )
+    }
+
+    @Test func elArchivoDescargadoTienePrioridad() async throws {
+        let file = URL(fileURLWithPath: "/descargada.flac")
+        // Si se consultara al backend, fallaría por falta de red.
+        let service = makeService(FakeStreaming(access: nil, error: .offline), local: .available(file))
+
+        service.play(try #require(SampleData.tracks.first), isPreview: false)
+        await service.loadTask?.value
+
+        #expect(engine.loadedURLs == [file])
+        #expect(service.issue == nil)
+    }
+
+    @Test func unaDescargaBloqueadaNoSuena() async throws {
+        let service = makeService(FakeStreaming(access: .granted(url: fullURL)), local: .locked)
+        let track = try #require(SampleData.tracks.first)
+
+        service.play(track, isPreview: false)
+        await service.loadTask?.value
+
+        #expect(engine.loadedURLs.isEmpty)
+        #expect(service.nowPlaying == nil)
+        #expect(service.issue == .downloadLocked(track: track))
+    }
+
+    @Test func sinDescargaSePideLaURL() async throws {
+        let service = makeService(FakeStreaming(access: .granted(url: fullURL)), local: .notDownloaded)
+
+        service.play(try #require(SampleData.tracks.first), isPreview: false)
+        await service.loadTask?.value
+
+        #expect(engine.loadedURLs == [fullURL])
+    }
+
     // MARK: - Historial
 
     private func makeRecordingService(

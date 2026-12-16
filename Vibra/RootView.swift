@@ -20,7 +20,11 @@ struct RootView: View {
                 SplashView { router.phase = .auth }
             case .auth:
                 AuthView(viewModel: AuthViewModel(repository: environment.auth)) {
-                    router.enterApp()
+                    Task {
+                        // Puede entrar otra cuenta (p. ej. tras caducar la sesión con la app cerrada).
+                        await environment.downloads.removeAll()
+                        router.enterApp()
+                    }
                 }
             case .main:
                 MainShell(environment: environment, router: router)
@@ -56,7 +60,11 @@ struct RootView: View {
             if phase == .main {
                 Task { await TrackSpotlightIndex.refresh(from: environment.tracks) }
             } else if previous == .main {
-                Task { await TrackSpotlightIndex.remove() }
+                // Cierre de sesión o sesión caducada: lo descargado es de esa cuenta.
+                Task {
+                    await TrackSpotlightIndex.remove()
+                    await environment.downloads.removeAll()
+                }
             }
         }
         .onOpenURL { handle($0) }

@@ -31,6 +31,8 @@ public struct AeroSegmentedControl<Value: Hashable>: View {
                 } label: {
                     Text(segment.title)
                         .font(.subheadline.weight(isSelected ? .bold : .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .foregroundStyle(isSelected ? Theme.navy : Theme.secondaryText)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)

@@ -116,20 +116,37 @@ public struct CoverArtView: View {
     }
 }
 
+/// Estado de la descarga de una canción, tal como lo pinta una fila.
+public enum TrackDownloadStatus: Equatable, Sendable {
+    case downloading(progress: Double)
+    case ready
+    case locked
+    case failed
+}
+
 /// Acciones de una canción en las listas. La app las pone en el entorno; sin ellas no se muestran.
 public struct TrackActions {
     let isLiked: @MainActor (_ trackID: String) -> Bool
     let toggleLike: @MainActor (_ trackID: String) -> Void
     let addToPlaylist: @MainActor (_ trackID: String, _ title: String) -> Void
+    let downloadStatus: @MainActor (_ trackID: String) -> TrackDownloadStatus?
+    let download: @MainActor (_ trackID: String) -> Void
+    let removeDownload: @MainActor (_ trackID: String) -> Void
 
     public init(
         isLiked: @escaping @MainActor (_ trackID: String) -> Bool,
         toggleLike: @escaping @MainActor (_ trackID: String) -> Void,
-        addToPlaylist: @escaping @MainActor (_ trackID: String, _ title: String) -> Void
+        addToPlaylist: @escaping @MainActor (_ trackID: String, _ title: String) -> Void,
+        downloadStatus: @escaping @MainActor (_ trackID: String) -> TrackDownloadStatus?,
+        download: @escaping @MainActor (_ trackID: String) -> Void,
+        removeDownload: @escaping @MainActor (_ trackID: String) -> Void
     ) {
         self.isLiked = isLiked
         self.toggleLike = toggleLike
         self.addToPlaylist = addToPlaylist
+        self.downloadStatus = downloadStatus
+        self.download = download
+        self.removeDownload = removeDownload
     }
 }
 
@@ -234,6 +251,11 @@ public struct TrackRow: View {
     @ViewBuilder
     private func accessories(trackID: String, actions: TrackActions) -> some View {
         let isLiked = actions.isLiked(trackID)
+        let status = actions.downloadStatus(trackID)
+
+        if let status {
+            downloadIndicator(status)
+        }
 
         Button {
             actions.toggleLike(trackID)
@@ -255,6 +277,7 @@ public struct TrackRow: View {
             } label: {
                 Label(String(localized: "Añadir a una lista"), systemImage: "text.badge.plus")
             }
+            downloadMenuItem(trackID: trackID, status: status, actions: actions)
         } label: {
             Image(systemName: "ellipsis")
                 .font(.footnote.bold())
@@ -263,6 +286,70 @@ public struct TrackRow: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(String(localized: "Más opciones de \(title)"))
+    }
+
+    @ViewBuilder
+    private func downloadIndicator(_ status: TrackDownloadStatus) -> some View {
+        Group {
+            switch status {
+            case .downloading(let progress):
+                ZStack {
+                    Circle()
+                        .stroke(Theme.tertiaryText.opacity(0.35), lineWidth: 2)
+                    Circle()
+                        .trim(from: 0, to: progress)
+                        .stroke(.white, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                .frame(width: 16, height: 16)
+                .accessibilityElement()
+                .accessibilityLabel(String(localized: "Descargando"))
+                .accessibilityValue(progress.formatted(.percent.precision(.fractionLength(0))))
+            case .ready:
+                Image(systemName: "arrow.down.circle.fill")
+                    .accessibilityLabel(String(localized: "Descargada"))
+            case .locked:
+                Image(systemName: "lock.circle")
+                    .accessibilityLabel(String(localized: "Descarga bloqueada"))
+            case .failed:
+                Image(systemName: "exclamationmark.circle")
+                    .accessibilityLabel(String(localized: "Falló la descarga"))
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(Theme.secondaryText)
+        .frame(width: 24, height: 44)
+    }
+
+    @ViewBuilder
+    private func downloadMenuItem(
+        trackID: String,
+        status: TrackDownloadStatus?,
+        actions: TrackActions
+    ) -> some View {
+        switch status {
+        case .downloading:
+            Button(role: .destructive) {
+                actions.removeDownload(trackID)
+            } label: {
+                Label(String(localized: "Cancelar descarga"), systemImage: "xmark.circle")
+            }
+        case .ready, .locked:
+            Button(role: .destructive) {
+                actions.removeDownload(trackID)
+            } label: {
+                Label(String(localized: "Quitar descarga"), systemImage: "trash")
+            }
+        case .failed, nil:
+            // El candado lo pone el backend. Aun así, es él quien concede o niega la descarga.
+            if !isLocked {
+                Button {
+                    actions.download(trackID)
+                } label: {
+                    Label(String(localized: "Descargar"), systemImage: "arrow.down.circle")
+                }
+            }
+        }
     }
 }
 

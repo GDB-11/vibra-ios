@@ -18,6 +18,13 @@ let package = Package(
             dependencies: [
                 .product(name: "Domain", package: "Domain")
             ]
+        ),
+        .testTarget(
+            name: "PersistenceTests",
+            dependencies: [
+                "Persistence",
+                .product(name: "Domain", package: "Domain")
+            ]
         )
     ],
     swiftLanguageModes: [.v6]
