@@ -1,6 +1,4 @@
 import AppIntents
-import Foundation
-import os
 
 /// Reproduce o pausa la canción abierta, desde los botones del widget y la Live Activity.
 ///
@@ -27,10 +25,6 @@ struct SetPlaybackIntent: AudioPlaybackIntent, LiveActivityIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        // Antes de leer `handler`: si falta la dependencia, queda constancia de que se llegó aquí.
-        let process = Bundle.main.bundleIdentifier ?? "?"
-        Logger(subsystem: "vibra.Vibra", category: "PlaybackButton")
-            .notice("perform playing=\(playing, privacy: .public) process=\(process, privacy: .public)")
         await handler.setPlaying(playing)
         return .result()
     }

@@ -10,6 +10,7 @@ import SwiftUI
 /// composición, inyección de dependencias y navegación.
 @main
 struct VibraApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     private let environment: AppEnvironment
 
     init() {

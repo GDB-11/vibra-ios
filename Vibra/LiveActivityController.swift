@@ -12,6 +12,18 @@ enum LiveActivityController {
         await show(NowPlayingAttributes.ContentState(nowPlaying, artworkKey: artworkKey))
     }
 
+    /// Cierra la Live Activity cuando el proceso está a punto de terminar. Bloquea el hilo principal
+    /// hasta `timeout`: al volver de `applicationWillTerminate` ya no queda tiempo para una tarea asíncrona.
+    static func endBeforeTermination(timeout: Duration = .seconds(2)) {
+        let done = DispatchSemaphore(value: 0)
+        // Fuera del actor principal, que se queda bloqueado esperando.
+        Task.detached {
+            await endAll()
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + .seconds(Int(timeout.components.seconds)))
+    }
+
     // `@concurrent` mantiene cada `Activity`, que no es `Sendable`, fuera del actor principal.
     @concurrent
     private static func show(_ state: NowPlayingAttributes.ContentState) async {
