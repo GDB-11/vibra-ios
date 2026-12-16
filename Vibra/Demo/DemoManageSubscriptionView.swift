@@ -1,5 +1,6 @@
 #if DEMO_STORE
 import DesignSystem
+import Domain
 import Store
 import SwiftUI
 
