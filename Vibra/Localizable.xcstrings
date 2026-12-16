@@ -1,62 +1,15 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
-    "Suena %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Playing %@."
-          }
-        }
-      }
+    "%@" : {
+
     },
-    "No tienes acceso a %@. Suena la vista previa de 30 segundos." : {
+    "%@ — %@" : {
       "localizations" : {
-        "en" : {
+        "es" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "You don't have access to %@. Playing the 30-second preview."
-          }
-        }
-      }
-    },
-    "No tienes acceso a %@ y no tiene vista previa." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You don't have access to %@ and it has no preview."
-          }
-        }
-      }
-    },
-    "En pausa." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused."
-          }
-        }
-      }
-    },
-    "No hay ninguna canción abierta en Vibra. Pide reproducir una canción." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No song is open in Vibra. Ask to play a song."
-          }
-        }
-      }
-    },
-    "Se pidió otra canción." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Another song was requested."
+            "state" : "new",
+            "value" : "%1$@ — %2$@"
           }
         }
       }
@@ -71,12 +24,27 @@
         }
       }
     },
-    "No hay conexión a internet." : {
+    "Abrir canción" : {
+
+    },
+    "Biblioteca" : {
+
+    },
+    "Buscar" : {
+
+    },
+    "Canción" : {
+
+    },
+    "Cuenta" : {
+
+    },
+    "En pausa." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There's no internet connection."
+            "value" : "Paused."
           }
         }
       }
@@ -91,12 +59,41 @@
         }
       }
     },
+    "Gratis" : {
+
+    },
     "Hay demasiadas solicitudes. Espera un momento." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Too many requests. Wait a moment."
+          }
+        }
+      }
+    },
+    "Inicio" : {
+
+    },
+    "Muestra los planes" : {
+
+    },
+    "No hay conexión a internet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There's no internet connection."
+          }
+        }
+      }
+    },
+    "No hay ninguna canción abierta en Vibra. Pide reproducir una canción." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No song is open in Vibra. Ask to play a song."
           }
         }
       }
@@ -110,6 +107,73 @@
           }
         }
       }
+    },
+    "No tienes acceso a %@ y no tiene vista previa." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have access to %@ and it has no preview."
+          }
+        }
+      }
+    },
+    "No tienes acceso a %@. Suena la vista previa de 30 segundos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have access to %@. Playing the 30-second preview."
+          }
+        }
+      }
+    },
+    "Pausa la canción que suena en Vibra." : {
+
+    },
+    "Pausar" : {
+
+    },
+    "Premium" : {
+
+    },
+    "Reanuda la canción abierta en Vibra." : {
+
+    },
+    "Reproduce una canción de Vibra." : {
+
+    },
+    "Reproducir" : {
+
+    },
+    "Reproducir ${track}" : {
+
+    },
+    "Reproducir canción" : {
+
+    },
+    "Se pidió otra canción." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another song was requested."
+          }
+        }
+      }
+    },
+    "Suena %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playing %@."
+          }
+        }
+      }
+    },
+    "Vibra" : {
+
     }
   },
   "version" : "1.0"
