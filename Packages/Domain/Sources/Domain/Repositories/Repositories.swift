@@ -52,6 +52,11 @@ public protocol LibraryRepository: PlayHistoryRecording {
     /// El backend admite nombres de 1 a 100 caracteres.
     func createPlaylist(name: String) async throws -> Playlist
     func entries(playlistID: String, cursor: String?) async throws -> Page<PlaylistEntry>
+    /// El backend admite nombres de 1 a 100 caracteres.
+    func renamePlaylist(id: String, to name: String) async throws -> Playlist
+    func deletePlaylist(id: String) async throws
+    /// `position` es el índice (desde 0) que ocupará la entrada en la lista completa.
+    func moveEntry(_ entryID: String, inPlaylist playlistID: String, to position: Int) async throws
     func addTrack(_ trackID: String, toPlaylist playlistID: String) async throws
     /// Quita una entrada, no la canción: la misma canción puede estar varias veces en una lista.
     func removeEntry(_ entryID: String, fromPlaylist playlistID: String) async throws

@@ -45,7 +45,6 @@ public final class DemoManageSubscriptionViewModel {
         return SubscriptionSummary(entitlements: loaded)
     }
 
-    /// Con hora: los periodos simulados duran minutos.
     public var expirationText: String? {
         subscription?.currentPeriodEnd.formatted(date: .abbreviated, time: .standard)
     }

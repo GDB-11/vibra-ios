@@ -113,6 +113,14 @@ public struct SampleLibraryRepository: LibraryRepository {
         })
     }
 
+    public func renamePlaylist(id: String, to name: String) async throws -> Playlist {
+        Playlist(id: id, name: name, trackCount: 0, artworkHue: 142)
+    }
+
+    public func deletePlaylist(id: String) async throws {}
+
+    public func moveEntry(_ entryID: String, inPlaylist playlistID: String, to position: Int) async throws {}
+
     public func addTrack(_ trackID: String, toPlaylist playlistID: String) async throws {}
 
     public func removeEntry(_ entryID: String, fromPlaylist playlistID: String) async throws {}

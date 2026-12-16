@@ -1,4 +1,5 @@
 import Domain
+import Foundation
 import Observation
 
 @Observable
@@ -214,6 +215,9 @@ public final class PlaylistDetailViewModel {
     public private(set) var state: LoadState<Playlist> = .idle
     public private(set) var loadError: ContentError?
     public private(set) var removeErrorMessage: String?
+    /// Fallo al renombrar o eliminar la lista.
+    public private(set) var editErrorMessage: String?
+    public private(set) var isEditing = false
     public let entries: PagedList<PlaylistEntry>
     public let queueLoader = QueueLoader()
 
@@ -275,6 +279,59 @@ public final class PlaylistDetailViewModel {
     }
 
     public func dismissRemoveError() { removeErrorMessage = nil }
+
+    // MARK: - Renombrar, eliminar y reordenar
+
+    /// Longitud máxima que admite el backend.
+    private static let maxNameLength = 100
+
+    public func canRename(to name: String) -> Bool {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !isEditing && !name.isEmpty && name.utf16.count <= Self.maxNameLength
+    }
+
+    public func rename(to name: String) async {
+        guard canRename(to: name) else { return }
+        isEditing = true
+        editErrorMessage = nil
+        defer { isEditing = false }
+        do {
+            state = .loaded(try await repository.renamePlaylist(
+                id: playlistID, to: name.trimmingCharacters(in: .whitespacesAndNewlines)
+            ))
+        } catch is CancellationError {
+            return
+        } catch {
+            editErrorMessage = String(localized: "No se pudo renombrar la lista.")
+        }
+    }
+
+    /// `true` si la lista ya no existe y hay que salir de la pantalla.
+    public func delete() async -> Bool {
+        guard !isEditing else { return false }
+        isEditing = true
+        editErrorMessage = nil
+        defer { isEditing = false }
+        do {
+            try await repository.deletePlaylist(id: playlistID)
+        } catch is CancellationError {
+            return false
+        } catch ContentError.notFound {
+            // Ya estaba borrada.
+        } catch {
+            editErrorMessage = String(localized: "No se pudo eliminar la lista.")
+            return false
+        }
+        queueLoader.cancel()
+        return true
+    }
+
+    public func dismissEditError() { editErrorMessage = nil }
+
+    public func makeReorderViewModel() -> ReorderPlaylistViewModel {
+        queueLoader.cancel()
+        return ReorderPlaylistViewModel(playlistID: playlistID, repository: repository)
+    }
 
     public var currentEntitlements: Entitlements? { entitlements?.entitlements }
 

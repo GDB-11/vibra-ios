@@ -88,6 +88,12 @@ final class AppRouter {
         paths[selectedTab, default: []].append(route)
     }
 
+    /// Cierra esa página, solo si sigue siendo la que está arriba.
+    func pop(_ route: Route) {
+        guard paths[selectedTab]?.last == route else { return }
+        paths[selectedTab]?.removeLast()
+    }
+
     /// SwiftUI no puede presentar sobre una hoja que se está cerrando, así que espera a `onDismiss`.
     func present(_ newCover: Cover) {
         if sheet == nil {

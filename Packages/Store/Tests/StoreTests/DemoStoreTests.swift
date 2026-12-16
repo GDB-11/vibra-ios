@@ -147,7 +147,7 @@ struct DemoStoreTests {
         _ = try await gateway.purchase(productID: planProduct, accountToken: token)
 
         let records = try await gateway.journal.all()
-        #expect(records.map(\.expirationDate) == [now.addingTimeInterval(120)])
+        #expect(records.map(\.expirationDate) == [now.addingTimeInterval(DemoStoreKitGateway.period(for: .monthly))])
     }
 
     @Test func resubscribingBeforeTheEndStartsAfterTheCurrentPeriod() async throws {
@@ -156,7 +156,7 @@ struct DemoStoreTests {
         _ = try await gateway.purchase(productID: planProduct, accountToken: token)
 
         let records = try await gateway.journal.all()
-        #expect(records.map(\.expirationDate) == [now.addingTimeInterval(320)])
+        #expect(records.map(\.expirationDate) == [now.addingTimeInterval(200 + DemoStoreKitGateway.period(for: .monthly))])
     }
 
     @Test func resubscribingAfterExpiryStartsNow() async throws {
@@ -165,7 +165,7 @@ struct DemoStoreTests {
         _ = try await gateway.purchase(productID: planProduct, accountToken: token)
 
         let records = try await gateway.journal.all()
-        #expect(records.map(\.expirationDate) == [now.addingTimeInterval(120)])
+        #expect(records.map(\.expirationDate) == [now.addingTimeInterval(DemoStoreKitGateway.period(for: .monthly))])
     }
 
     // MARK: - Renovación
@@ -180,7 +180,7 @@ struct DemoStoreTests {
         let records = try await gateway.journal.all()
         #expect(records.count == 1)
         #expect(records.first?.isRenewal == true)
-        #expect(records.first?.expirationDate == now.addingTimeInterval(130))
+        #expect(records.first?.expirationDate == now.addingTimeInterval(10 + DemoStoreKitGateway.period(for: .monthly)))
     }
 
     @Test func aRenewalSendsTheNewExpirationToTheBackend() async {
@@ -190,7 +190,7 @@ struct DemoStoreTests {
         await service.sessionStarted()
 
         let calls = await repository.calls
-        #expect(calls.map(\.transaction.expiresDate) == [now.addingTimeInterval(130)])
+        #expect(calls.map(\.transaction.expiresDate) == [now.addingTimeInterval(10 + DemoStoreKitGateway.period(for: .monthly))])
         await service.sessionEnded()
     }
 
@@ -219,7 +219,7 @@ struct DemoStoreTests {
         _ = try await gateway().purchase(productID: planProduct, accountToken: token)
 
         #expect(await gateway().currentEntitlements().count == 1)
-        #expect(await gateway(at: now.addingTimeInterval(121)).currentEntitlements().isEmpty)
+        #expect(await gateway(at: now.addingTimeInterval(DemoStoreKitGateway.period(for: .monthly) + 1)).currentEntitlements().isEmpty)
     }
 
     // MARK: - Cancelación

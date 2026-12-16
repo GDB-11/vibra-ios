@@ -217,7 +217,8 @@ struct MainShell: View {
                     entitlements: environment.entitlements
                 ),
                 onSelectTrack: { open($0) },
-                onPlayQueue: { play(queue: $0) }
+                onPlayQueue: { play(queue: $0) },
+                onDeleted: { router.pop(.playlist(id: id)) }
             )
         }
     }

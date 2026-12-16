@@ -85,6 +85,33 @@ struct RemoteLibraryRepositoryTests {
         )
     }
 
+    @Test func renombrarDevuelveLaListaActualizada() async throws {
+        let body = """
+        { "id": "55555555-5555-4555-8555-555555555555", "name": "Playa", "trackCount": 4 }
+        """
+        let repository = try makeRepository(status: 200, body: body)
+
+        let playlist = try await repository.renamePlaylist(id: "55555555-5555-4555-8555-555555555555", to: "Playa")
+
+        #expect(playlist.name == "Playa")
+    }
+
+    @Test func borrarUnaListaAceptaLaRespuestaVacia() async throws {
+        let repository = try makeRepository(status: 204)
+
+        try await repository.deletePlaylist(id: "55555555-5555-4555-8555-555555555555")
+    }
+
+    @Test func moverUnaEntradaAceptaLaRespuestaVacia() async throws {
+        let repository = try makeRepository(status: 204)
+
+        try await repository.moveEntry(
+            "11111111-1111-4111-8111-111111111111",
+            inPlaylist: "55555555-5555-4555-8555-555555555555",
+            to: 2
+        )
+    }
+
     @Test func marcarMeGustaAceptaLaRespuestaVacia() async throws {
         let repository = try makeRepository(status: 204)
 

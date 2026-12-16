@@ -52,13 +52,18 @@ private final class FakeLibrary: LibraryRepository {
         var created: [String] = []
         var added: [String] = []
         var removed: [String] = []
+        var renamed: [String] = []
+        var deleted: [String] = []
+        var moved: [String] = []
     }
 
     private let calls = Mutex(Calls())
     private let likedPages: [[Track]]
     private let writeError: (any Error)?
+    private let playlistEntries: [PlaylistEntry]
 
-    init(likedPages: [[Track]] = [], writeError: (any Error)? = nil) {
+    init(likedPages: [[Track]] = [], writeError: (any Error)? = nil, playlistEntries: [PlaylistEntry] = []) {
+        self.playlistEntries = playlistEntries
         self.likedPages = likedPages
         self.writeError = writeError
     }
@@ -74,11 +79,29 @@ private final class FakeLibrary: LibraryRepository {
         return Playlist(id: "nueva", name: name, trackCount: 0, artworkHue: 0)
     }
 
-    func entries(playlistID: String, cursor: String?) async throws -> Page<PlaylistEntry> { Page(items: []) }
+    func entries(playlistID: String, cursor: String?) async throws -> Page<PlaylistEntry> {
+        Page(items: playlistEntries)
+    }
 
     func addTrack(_ trackID: String, toPlaylist playlistID: String) async throws {
         if let writeError { throw writeError }
         calls.withLock { $0.added.append("\(trackID)>\(playlistID)") }
+    }
+
+    func renamePlaylist(id: String, to name: String) async throws -> Playlist {
+        if let writeError { throw writeError }
+        calls.withLock { $0.renamed.append(name) }
+        return Playlist(id: id, name: name, trackCount: 0, artworkHue: 0)
+    }
+
+    func deletePlaylist(id: String) async throws {
+        if let writeError { throw writeError }
+        calls.withLock { $0.deleted.append(id) }
+    }
+
+    func moveEntry(_ entryID: String, inPlaylist playlistID: String, to position: Int) async throws {
+        if let writeError { throw writeError }
+        calls.withLock { $0.moved.append("\(entryID)@\(position)") }
     }
 
     func removeEntry(_ entryID: String, fromPlaylist playlistID: String) async throws {
@@ -320,6 +343,7 @@ private struct QueueLibrary: LibraryRepository {
     var playlistEntries: [[PlaylistEntry]] = []
     /// La página de me gusta con este cursor falla.
     var failingLikesCursor: String?
+    var failsMoves = false
 
     func playlists(cursor: String?) async throws -> Page<Playlist> { Page(items: []) }
     func playlist(id: String) async throws -> Playlist {
@@ -331,6 +355,11 @@ private struct QueueLibrary: LibraryRepository {
     }
     func addTrack(_ trackID: String, toPlaylist playlistID: String) async throws {}
     func removeEntry(_ entryID: String, fromPlaylist playlistID: String) async throws {}
+    func renamePlaylist(id: String, to name: String) async throws -> Playlist { throw ContentError.unexpected }
+    func deletePlaylist(id: String) async throws {}
+    func moveEntry(_ entryID: String, inPlaylist playlistID: String, to position: Int) async throws {
+        if failsMoves { throw ContentError.offline }
+    }
     func likedTracks(cursor: String?) async throws -> Page<Track> {
         if let failingLikesCursor, cursor == failingLikesCursor { throw ContentError.offline }
         return queuePage(liked, cursor: cursor)
@@ -417,6 +446,90 @@ struct LibraryQueueTests {
         await viewModel.remove(PlaylistEntry(id: "e1", track: a))
 
         #expect(viewModel.removeErrorMessage == "No se pudo quitar la canción de la lista.")
+    }
+
+    @Test func renombrarGuardaElNombreSinEspacios() async {
+        let repository = FakeLibrary()
+        let viewModel = PlaylistDetailViewModel(playlistID: "lista", repository: repository)
+
+        await viewModel.rename(to: "  Playa  ")
+
+        #expect(repository.recorded.renamed == ["Playa"])
+        #expect(viewModel.state.value?.name == "Playa")
+    }
+
+    @Test func noSeRenombraConUnNombreVacio() async {
+        let repository = FakeLibrary()
+        let viewModel = PlaylistDetailViewModel(playlistID: "lista", repository: repository)
+
+        await viewModel.rename(to: "   ")
+
+        #expect(repository.recorded.renamed.isEmpty)
+    }
+
+    @Test func eliminarLaListaPermiteSalir() async {
+        let repository = FakeLibrary()
+        let viewModel = PlaylistDetailViewModel(playlistID: "lista", repository: repository)
+
+        #expect(await viewModel.delete())
+        #expect(repository.recorded.deleted == ["lista"])
+    }
+
+    @Test func siFallaAlEliminarNoSeSale() async {
+        let viewModel = PlaylistDetailViewModel(
+            playlistID: "lista", repository: FakeLibrary(writeError: ContentError.offline)
+        )
+
+        #expect(await viewModel.delete() == false)
+        #expect(viewModel.editErrorMessage == "No se pudo eliminar la lista.")
+    }
+
+    @Test func moverHaciaAbajoYHaciaArribaGuardaElNuevoIndice() async {
+        let repository = QueueLibrary(playlistEntries: [
+            [PlaylistEntry(id: "e1", track: a), PlaylistEntry(id: "e2", track: b)],
+            [PlaylistEntry(id: "e3", track: c)]
+        ])
+        let viewModel = PlaylistDetailViewModel(playlistID: "lista", repository: repository)
+            .makeReorderViewModel()
+        await viewModel.load()
+
+        await viewModel.move(from: 0, to: 3)
+        #expect(viewModel.state.value?.map(\.id) == ["e2", "e3", "e1"])
+
+        await viewModel.move(from: 2, to: 0)
+        #expect(viewModel.state.value?.map(\.id) == ["e1", "e2", "e3"])
+    }
+
+    @Test func elIndiceEnviadoEsElFinal() async {
+        let repository = FakeLibrary(playlistEntries: [
+            PlaylistEntry(id: "e1", track: a), PlaylistEntry(id: "e2", track: b), PlaylistEntry(id: "e3", track: c)
+        ])
+        let viewModel = ReorderPlaylistViewModel(playlistID: "lista", repository: repository)
+        await viewModel.load()
+
+        // Hacia abajo, `onMove` cuenta la fila que todavía no se ha sacado.
+        await viewModel.move(from: 0, to: 3)
+        // Hacia arriba, el destino ya es el índice final.
+        await viewModel.move(from: 2, to: 1)
+        // Soltar en el mismo sitio no envía nada.
+        await viewModel.move(from: 1, to: 2)
+
+        #expect(repository.recorded.moved == ["e1@2", "e1@1"])
+    }
+
+    @Test func siFallaAlMoverSeVuelveAlOrdenDelBackend() async {
+        let repository = QueueLibrary(
+            playlistEntries: [[PlaylistEntry(id: "e1", track: a), PlaylistEntry(id: "e2", track: b)]],
+            failsMoves: true
+        )
+        let viewModel = PlaylistDetailViewModel(playlistID: "lista", repository: repository)
+            .makeReorderViewModel()
+        await viewModel.load()
+
+        await viewModel.move(from: 0, to: 2)
+
+        #expect(viewModel.state.value?.map(\.id) == ["e1", "e2"])
+        #expect(viewModel.errorMessage == "No se pudo guardar el orden.")
     }
 
     @Test func reproducirRespetaElOrdenYLeeTodasLasPaginas() async {

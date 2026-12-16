@@ -111,6 +111,54 @@ public struct RemoteLibraryRepository: LibraryRepository {
         }
     }
 
+    public func renamePlaylist(id: String, to name: String) async throws -> Playlist {
+        try await mappingContentErrors {
+            switch try await client.renamePlaylist(path: .init(id: id), body: .json(.init(name: name))) {
+            case .ok(let ok):
+                return Playlist(try ok.body.json)
+            case .unauthorized:
+                throw await expireSession()
+            case .notFound:
+                throw ContentError.notFound
+            case .badRequest, .internalServerError, .undocumented:
+                throw ContentError.unexpected
+            }
+        }
+    }
+
+    public func deletePlaylist(id: String) async throws {
+        try await mappingContentErrors { () async throws -> Void in
+            switch try await client.deletePlaylist(path: .init(id: id)) {
+            case .noContent:
+                return
+            case .unauthorized:
+                throw await expireSession()
+            case .notFound:
+                throw ContentError.notFound
+            case .badRequest, .internalServerError, .undocumented:
+                throw ContentError.unexpected
+            }
+        }
+    }
+
+    public func moveEntry(_ entryID: String, inPlaylist playlistID: String, to position: Int) async throws {
+        try await mappingContentErrors { () async throws -> Void in
+            switch try await client.movePlaylistTrack(
+                path: .init(id: playlistID, entryId: entryID),
+                body: .json(.init(position: Int32(position)))
+            ) {
+            case .noContent:
+                return
+            case .unauthorized:
+                throw await expireSession()
+            case .notFound:
+                throw ContentError.notFound
+            case .badRequest, .internalServerError, .undocumented:
+                throw ContentError.unexpected
+            }
+        }
+    }
+
     public func likedTracks(cursor: String?) async throws -> Page<Track> {
         try await mappingContentErrors {
             switch try await client.listLikedTracks(query: .init(limit: Self.likesPageSize, cursor: cursor)) {

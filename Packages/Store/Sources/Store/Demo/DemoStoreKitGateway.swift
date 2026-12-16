@@ -7,11 +7,11 @@ import Foundation
 /// Solo fabrica transacciones. Las envía `PurchaseService`, igual que las reales, y el estado de la
 /// suscripción se lee siempre del backend.
 struct DemoStoreKitGateway: StoreKitGateway {
-    /// Duración de los periodos simulados, con tiempo para probar en el navegador.
+    /// Duración de los periodos simulados: 30 días y 1 año (365 días).
     static func period(for interval: Plan.Interval) -> TimeInterval {
         switch interval {
-        case .monthly: 120
-        case .annual: 240
+        case .monthly: 30 * 24 * 60 * 60
+        case .annual: 365 * 24 * 60 * 60
         }
     }
 

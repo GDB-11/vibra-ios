@@ -6,7 +6,7 @@ App nativa de streaming de música (SwiftUI, Swift 6) para un curso de iOS. *Tod
 
 Están las pantallas del diseño (estilo Aeroglass sobre Liquid Glass). El registro, el inicio de sesión, la cuenta, los estantes de Inicio y la reproducción usan el backend. Buscar también (VIBR2-1195). Biblioteca (listas, me gusta e historial) usa el backend (VIBR2-1215); compila, pero falta comprobarlo en el simulador. El muro de pago, las hojas de compra y la cuenta están conectados a StoreKit y al backend ([detalle](#compras-y-suscripción-en-pantalla)); este cambio se escribió sin poder compilarlo y está pendiente de comprobar en Xcode (VIBR2-1130).
 
-El historial lo envía `PlaybackService` al terminar una canción, al cambiar a otra o al detenerla: cuenta los segundos escuchados, no la posición. Las vistas previas no se registran, y se pierde lo que suene al cerrar la app o la sesión. Las listas se crean desde «Añadir a una lista» en el menú de una canción; renombrarlas, borrarlas, ordenarlas o quitar canciones todavía no se puede desde la app.
+El historial lo envía `PlaybackService` al terminar una canción, al cambiar a otra o al detenerla: cuenta los segundos escuchados, no la posición. Las vistas previas no se registran, y se pierde lo que suene al cerrar la app o la sesión. Las listas se crean desde «Añadir a una lista» en el menú de una canción; desde la pantalla de una lista se pueden renombrar, borrar, reordenar sus canciones y quitarlas.
 
 El reproductor (`PlaybackService`) tiene audio en segundo plano. Todavía no hay cola, así que saltar de canción no hace nada. Si el audio falla a mitad de una pista, se avisa y al pulsar reproducir se pide otra URL y se empieza desde el principio.
 
@@ -190,6 +190,6 @@ xcodebuild -scheme Store -destination 'platform=iOS Simulator,name=<simulador>' 
 
 La copia actual corresponde a la entrada v0.14.0 del `CHANGELOG.md` de `vibra-contracts`. Antes de sincronizar, revisa ese registro: una respuesta nueva obliga a actualizar los `switch` sobre el cliente generado.
 
-De sus operaciones, la app usa `register`, `login`, `refreshSession`, `getCurrentUser`, `listTracks`, `search`, `getTrackStream` (con el `403` y su `previewUrl`), `registerStoreKitTransaction`, `getEntitlements`, `cancelSubscription`, las de artistas, álbumes, planes y compras, y las de listas, me gusta e historial (salvo renombrar, borrar, mover y quitar).
+De sus operaciones, la app usa `register`, `login`, `refreshSession`, `getCurrentUser`, `listTracks`, `search`, `getTrackStream` (con el `403` y su `previewUrl`), `registerStoreKitTransaction`, `getEntitlements`, `cancelSubscription`, las de artistas, álbumes, planes y compras, y las de listas, me gusta e historial.
 
 `register`, `login` y `refreshSession` pueden responder `429` al superar el límite de solicitudes: la app pide esperar y conserva la sesión.

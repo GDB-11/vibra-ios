@@ -115,7 +115,7 @@ Las compras con StoreKit real no se pueden probar aquí: Run.cloud no carga `Vib
 
 ### Compras simuladas
 
-Con una compilación `DEMO_STORE` y una cuenta de prueba sin derechos. El periodo mensual dura 2 minutos y el anual 4; se renueva 15 s antes de acabar mientras la app está abierta. Usa un `--hard-timeout` de unos 15 minutos.
+Con una compilación `DEMO_STORE` y una cuenta de prueba sin derechos. El periodo mensual dura 30 días y el anual 365; se renueva 15 s antes de acabar mientras la app está abierta. Para probar una renovación o el fin del periodo en una sesión, acorta antes `DemoStoreKitGateway.period(for:)`.
 
 Antes de empezar, comprueba la conexión con el backend:
 
@@ -127,9 +127,9 @@ Después, contrasta cada paso con `GET /v1/me/entitlements`:
 
 1. Iniciar una compra y cancelarla en el diálogo: no se registra nada.
 2. Comprar una pista y un álbum: se pueden escuchar completos.
-3. Contratar el plan mensual y esperar una renovación: `currentPeriodEnd` avanza 2 minutos.
+3. Contratar el plan mensual: `currentPeriodEnd` queda a 30 días.
 4. Cuenta > Cancelar suscripción > confirmar: `cancelAtPeriodEnd` es `true`.
-5. Esperar al fin del periodo: se retira el acceso.
+5. Al fin del periodo se retira el acceso (con 30 días no se ve en una sesión).
 6. Volver a contratar.
 7. Cerrar y abrir la app, y cerrar e iniciar sesión: se ve el mismo estado.
 
