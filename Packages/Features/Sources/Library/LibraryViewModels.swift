@@ -12,7 +12,13 @@ public final class LibraryViewModel {
         case downloads
     }
 
-    public var section: Section = .playlists
+    public var section: Section = .playlists {
+        didSet {
+            // Lo que se estaba reuniendo era de la sección anterior.
+            if section != oldValue { queueLoader.cancel() }
+        }
+    }
+    public let queueLoader = QueueLoader()
     public let playlists: PagedList<Playlist>
     public let likedTracks: PagedList<Track>
     public let history: PagedList<PlayEvent>
@@ -22,6 +28,8 @@ public final class LibraryViewModel {
 
     private let likes: LikesStore?
     private let billing: any BillingRepository
+    private let catalog: any CatalogRepository
+    private let shuffle: @Sendable ([Track]) -> [Track]
     private let entitlements: (any EntitlementsProviding)?
     private let downloads: (any DownloadsControlling)?
 
@@ -32,19 +40,27 @@ public final class LibraryViewModel {
         tracks: any TrackListRepository,
         likes: LikesStore? = nil,
         entitlements: (any EntitlementsProviding)? = nil,
-        downloads: (any DownloadsControlling)? = nil
+        downloads: (any DownloadsControlling)? = nil,
+        shuffle: @escaping @Sendable ([Track]) -> [Track] = { $0.shuffled() }
     ) {
+        self.catalog = catalog
+        self.shuffle = shuffle
         self.downloads = downloads
         playlists = PagedList { try await repository.playlists(cursor: $0) }
-        likedTracks = PagedList { cursor in
+        likedTracks = PagedList(isPlayable: { !$0.isLocked }) { cursor in
             let page = try await repository.likedTracks(cursor: cursor)
             // Lo que está en esta lista tiene me gusta, aunque los corazones aún no se hayan leído.
             await likes?.noteLiked(page.items.map(\.id))
             return page
         }
-        history = PagedList { try await repository.history(cursor: $0) }
+        history = PagedList(isPlayable: { !$0.track.isLocked }) { try await repository.history(cursor: $0) }
         let purchased = PurchasedCatalog(billing: billing, catalog: catalog, tracks: tracks)
-        purchases = PagedList { try await purchased.page(cursor: $0) }
+        purchases = PagedList(isPlayable: { item in
+            switch item {
+            case .album(let album): !album.isLocked
+            case .track(let track): !track.isLocked
+            }
+        }) { try await purchased.page(cursor: $0) }
         self.billing = billing
         self.likes = likes
         self.entitlements = entitlements
@@ -52,6 +68,87 @@ public final class LibraryViewModel {
 
     /// Lo descargado sale del dispositivo: no se carga de la red y se ve sin conexión.
     public var downloadedTracks: [Track] { downloads?.tracks.map(\.track) ?? [] }
+
+    // MARK: - Reproducir y Aleatorio
+
+    /// La sección visible tiene algo que reproducir. En Listas, los botones van dentro de cada lista.
+    public var canPlaySection: Bool {
+        switch section {
+        case .playlists: false
+        case .likes: likedTracks.containsPlayable
+        case .history: history.containsPlayable
+        case .purchases: purchases.containsPlayable
+        case .downloads: !readyDownloads.isEmpty
+        }
+    }
+
+    /// Cambia cuando hay que volver a llamar a `findPlayableTracks()`.
+    public var playableCheckID: String {
+        func id<Item>(_ list: PagedList<Item>) -> String {
+            "\(section)|\(list.loadCount)|\(list.nextCursor ?? "")"
+        }
+        return switch section {
+        case .playlists, .downloads: "\(section)"
+        case .likes: id(likedTracks)
+        case .history: id(history)
+        case .purchases: id(purchases)
+        }
+    }
+
+    public func findPlayableTracks() async {
+        switch section {
+        case .playlists, .downloads: break
+        case .likes: await likedTracks.findPlayableBeyondLoaded()
+        case .history: await history.findPlayableBeyondLoaded()
+        case .purchases: await purchases.findPlayableBeyondLoaded()
+        }
+    }
+
+    /// La cola de la sección visible, con todas sus páginas. `nil` si no hay que reproducir nada.
+    public func queue(shuffled: Bool) async -> [Track]? {
+        let section = section
+        let shuffle = shuffle
+        return await queueLoader.resolve {
+            let tracks = try await self.playableTracks(in: section)
+            return shuffled ? shuffle(tracks) : tracks
+        }
+    }
+
+    private var readyDownloads: [Track] {
+        downloadedTracks.filter { downloads?.state(for: $0.id) == .ready }
+    }
+
+    private func playableTracks(in section: Section) async throws -> [Track] {
+        let tracks: [Track]
+        switch section {
+        case .playlists:
+            return []
+        case .downloads:
+            // El candado de una descarga lo decide su periodo, no `isLocked`.
+            return readyDownloads
+        case .likes:
+            tracks = try await likedTracks.allItems()
+        case .history:
+            tracks = try await history.allItems().map(\.track)
+        case .purchases:
+            var purchased: [Track] = []
+            for item in try await purchases.allItems() {
+                switch item {
+                case .track(let track):
+                    purchased.append(track)
+                case .album(let album):
+                    do {
+                        purchased += try await catalog.tracks(albumID: album.id)
+                    } catch ContentError.notFound {
+                        continue
+                    }
+                }
+            }
+            tracks = purchased
+        }
+        var seen = Set<String>()
+        return tracks.filter { !$0.isLocked && seen.insert($0.id).inserted }
+    }
 
     /// Cambia cuando se marca o quita un me gusta: la lista se vuelve a pedir.
     public var likesChangeCount: Int { likes?.changeCount ?? 0 }
@@ -115,20 +212,45 @@ public final class PlaylistDetailViewModel {
     public private(set) var state: LoadState<Playlist> = .idle
     public private(set) var loadError: ContentError?
     public let entries: PagedList<PlaylistEntry>
+    public let queueLoader = QueueLoader()
 
     private let playlistID: String
     private let repository: any LibraryRepository
     private let entitlements: (any EntitlementsProviding)?
+    private let shuffle: @Sendable ([Track]) -> [Track]
 
     public init(
         playlistID: String,
         repository: any LibraryRepository,
-        entitlements: (any EntitlementsProviding)? = nil
+        entitlements: (any EntitlementsProviding)? = nil,
+        shuffle: @escaping @Sendable ([Track]) -> [Track] = { $0.shuffled() }
     ) {
         self.playlistID = playlistID
         self.repository = repository
         self.entitlements = entitlements
-        entries = PagedList { try await repository.entries(playlistID: playlistID, cursor: $0) }
+        self.shuffle = shuffle
+        entries = PagedList(isPlayable: { !$0.track.isLocked }) {
+            try await repository.entries(playlistID: playlistID, cursor: $0)
+        }
+    }
+
+    public var canPlay: Bool { entries.containsPlayable }
+
+    /// Cambia cuando hay que volver a llamar a `findPlayableTracks()`.
+    public var playableCheckID: String { "\(entries.loadCount)|\(entries.nextCursor ?? "")" }
+
+    public func findPlayableTracks() async {
+        await entries.findPlayableBeyondLoaded()
+    }
+
+    /// Las canciones de la lista, con todas sus páginas. `nil` si no hay que reproducir nada.
+    public func queue(shuffled: Bool) async -> [Track]? {
+        let entries = entries
+        let shuffle = shuffle
+        return await queueLoader.resolve {
+            let tracks = try await entries.allItems().map(\.track).filter { !$0.isLocked }
+            return shuffled ? shuffle(tracks) : tracks
+        }
     }
 
     public var currentEntitlements: Entitlements? { entitlements?.entitlements }

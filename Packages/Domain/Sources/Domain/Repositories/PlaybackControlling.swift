@@ -9,7 +9,11 @@ public protocol PlaybackControlling: AnyObject {
     /// La pista tiene audio listo y admite saltos de posición. Es `false` mientras carga.
     var canSeek: Bool { get }
 
+    /// Reproduce una canción suelta. Reemplaza la cola que hubiera.
     func play(_ track: Track, isPreview: Bool)
+    /// Reproduce `tracks` una tras otra, empezando por la primera. Reemplaza la cola que hubiera.
+    /// Las que no se pueden reproducir se saltan sin publicar un bloqueo. Sin pistas no hace nada.
+    func play(queue tracks: [Track])
     func togglePlayPause()
     func skipToNext()
     func skipToPrevious()

@@ -227,15 +227,30 @@ public final class AlbumDetailViewModel {
     private let albumID: String
     private let catalog: any CatalogRepository
     private let entitlements: (any EntitlementsProviding)?
+    private let shuffle: @Sendable ([Track]) -> [Track]
 
     public init(
         albumID: String,
         catalog: any CatalogRepository,
-        entitlements: (any EntitlementsProviding)? = nil
+        entitlements: (any EntitlementsProviding)? = nil,
+        shuffle: @escaping @Sendable ([Track]) -> [Track] = { $0.shuffled() }
     ) {
         self.albumID = albumID
         self.catalog = catalog
         self.entitlements = entitlements
+        self.shuffle = shuffle
+    }
+
+    private var playableTracks: [Track] {
+        state.value?.tracks.filter { !$0.isLocked } ?? []
+    }
+
+    /// Alguna canción está incluida en la suscripción o comprada, sola o con el álbum.
+    public var canPlay: Bool { !playableTracks.isEmpty }
+
+    /// Las canciones que el usuario puede oír, en el orden del álbum o en aleatorio.
+    public func queue(shuffled: Bool) -> [Track] {
+        shuffled ? shuffle(playableTracks) : playableTracks
     }
 
     /// Derechos actuales: las pantallas recargan cuando cambian, porque el backend decide los candados.

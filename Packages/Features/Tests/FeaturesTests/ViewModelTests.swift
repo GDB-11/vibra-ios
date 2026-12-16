@@ -296,3 +296,59 @@ private struct FailingAuthRepository: AuthRepository {
     func signOut() async throws {}
     func currentUser() async throws -> UserProfile { throw error }
 }
+
+// MARK: - Reproducir y Aleatorio de un álbum
+
+/// Catálogo con un solo álbum, con las pistas y los candados que se le digan.
+private struct AlbumQueueCatalog: CatalogRepository {
+    let albumTracks: [Track]
+
+    func featuredArtists(cursor: String?) async throws -> Page<Artist> { Page(items: []) }
+    func artist(id: String) async throws -> Artist { throw ContentError.notFound }
+    func newReleases(cursor: String?) async throws -> Page<Album> { Page(items: []) }
+    func albums(artistID: String, cursor: String?) async throws -> Page<Album> { Page(items: []) }
+    func album(id: String) async throws -> Album { SampleData.albums[0] }
+    func tracks(albumID: String) async throws -> [Track] { albumTracks }
+}
+
+@MainActor
+struct AlbumQueueTests {
+    private func viewModel(locked: [Bool]) async -> AlbumDetailViewModel {
+        let tracks = locked.enumerated().map { index, isLocked in
+            Track(
+                id: "t\(index)", title: "Pista \(index)", albumID: "album", albumTitle: "Álbum",
+                artistName: "Artista", number: index + 1, durationSeconds: 180,
+                price: Money(cents: 100, currencyCode: "PEN"), storeProductID: nil,
+                isLocked: isLocked, artworkHue: 0
+            )
+        }
+        let viewModel = AlbumDetailViewModel(
+            albumID: "album",
+            catalog: AlbumQueueCatalog(albumTracks: tracks),
+            shuffle: { $0.reversed() }
+        )
+        await viewModel.load()
+        return viewModel
+    }
+
+    @Test func conSuscripcionOElAlbumCompradoSuenaEntero() async {
+        let viewModel = await viewModel(locked: [false, false, false])
+
+        #expect(viewModel.canPlay)
+        #expect(viewModel.queue(shuffled: false).map(\.id) == ["t0", "t1", "t2"])
+        #expect(viewModel.queue(shuffled: true).map(\.id) == ["t2", "t1", "t0"])
+    }
+
+    @Test func conAlgunasPistasCompradasSoloSuenanEsas() async {
+        let viewModel = await viewModel(locked: [false, true, false])
+
+        #expect(viewModel.queue(shuffled: false).map(\.id) == ["t0", "t2"])
+        #expect(viewModel.queue(shuffled: true).map(\.id) == ["t2", "t0"])
+    }
+
+    @Test func sinNingunaPistaAccesibleNoHayBotones() async {
+        let viewModel = await viewModel(locked: [true, true, true])
+
+        #expect(!viewModel.canPlay)
+    }
+}

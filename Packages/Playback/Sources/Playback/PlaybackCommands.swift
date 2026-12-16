@@ -45,8 +45,10 @@ public struct PlaybackCommands {
         if !current.isPlaying {
             playback.togglePlayPause()
         }
+        // En una cola, reanudar puede pasar a otra pista: se cuenta la que quedó.
+        let requested = playback.nowPlaying?.track ?? current.track
         await playback.waitUntilLoaded()
-        return outcome(for: current.track)
+        return outcome(for: playback.nowPlaying?.track ?? requested)
     }
 
     public func pause() -> Outcome {

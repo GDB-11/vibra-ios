@@ -19,6 +19,11 @@ public final class SamplePlaybackController: PlaybackControlling {
         nowPlaying = Self.sample(track, isPreview: isPreview)
     }
 
+    public func play(queue tracks: [Track]) {
+        guard let first = tracks.first else { return }
+        play(first, isPreview: false)
+    }
+
     public func togglePlayPause() {}
     public func skipToNext() {}
     public func skipToPrevious() {}

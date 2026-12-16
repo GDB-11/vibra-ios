@@ -289,3 +289,163 @@ struct LibraryDownloadsTests {
         #expect(makeViewModel(nil).downloadedTracks.isEmpty)
     }
 }
+
+// MARK: - Reproducir y Aleatorio (VIBR2-1272)
+
+private func queueTrack(_ id: String, locked: Bool = false) -> Track {
+    Track(
+        id: id, title: id, albumID: "album", albumTitle: "Álbum", artistName: "Artista",
+        number: 1, durationSeconds: 180, price: Money(cents: 100, currencyCode: "PEN"),
+        storeProductID: nil, isLocked: locked, artworkHue: 0
+    )
+}
+
+/// Página `index` de `pages`, con el índice siguiente como cursor.
+private func queuePage<Item: Sendable>(_ pages: [[Item]], cursor: String?) -> Page<Item> {
+    let index = cursor.flatMap(Int.init) ?? 0
+    guard pages.indices.contains(index) else { return Page(items: []) }
+    let next = index + 1 < pages.count ? String(index + 1) : nil
+    return Page(items: pages[index], nextCursor: next)
+}
+
+private struct QueueLibrary: LibraryRepository {
+    var liked: [[Track]] = []
+    var played: [[PlayEvent]] = []
+    var playlistEntries: [[PlaylistEntry]] = []
+    /// La página de me gusta con este cursor falla.
+    var failingLikesCursor: String?
+
+    func playlists(cursor: String?) async throws -> Page<Playlist> { Page(items: []) }
+    func playlist(id: String) async throws -> Playlist {
+        Playlist(id: id, name: "Lista", trackCount: 0, artworkHue: 0)
+    }
+    func createPlaylist(name: String) async throws -> Playlist { throw ContentError.unexpected }
+    func entries(playlistID: String, cursor: String?) async throws -> Page<PlaylistEntry> {
+        queuePage(playlistEntries, cursor: cursor)
+    }
+    func addTrack(_ trackID: String, toPlaylist playlistID: String) async throws {}
+    func likedTracks(cursor: String?) async throws -> Page<Track> {
+        if let failingLikesCursor, cursor == failingLikesCursor { throw ContentError.offline }
+        return queuePage(liked, cursor: cursor)
+    }
+    func setTrackLiked(_ isLiked: Bool, trackID: String) async throws {}
+    func history(cursor: String?) async throws -> Page<PlayEvent> { queuePage(played, cursor: cursor) }
+    func recordPlay(trackID: String, playedMs: Int) async throws {}
+}
+
+@MainActor
+struct LibraryQueueTests {
+    private let a = queueTrack("a")
+    private let b = queueTrack("b")
+    private let c = queueTrack("c")
+    private let locked = queueTrack("x", locked: true)
+
+    private func viewModel(
+        _ repository: QueueLibrary,
+        section: LibraryViewModel.Section,
+        billing: FakeBilling = FakeBilling()
+    ) async -> LibraryViewModel {
+        let viewModel = LibraryViewModel(
+            repository: repository,
+            billing: billing,
+            catalog: SampleCatalogRepository(),
+            tracks: SampleTrackListRepository(),
+            shuffle: { $0.reversed() }
+        )
+        viewModel.section = section
+        await viewModel.load()
+        return viewModel
+    }
+
+    @Test func reproducirRespetaElOrdenYLeeTodasLasPaginas() async {
+        let viewModel = await viewModel(QueueLibrary(liked: [[a, b], [c]]), section: .likes)
+
+        #expect(viewModel.likedTracks.state.value == [a, b])
+        #expect(await viewModel.queue(shuffled: false) == [a, b, c])
+    }
+
+    @Test func aleatorioIncluyeTodasUnaVez() async {
+        let viewModel = await viewModel(QueueLibrary(liked: [[a, b], [c]]), section: .likes)
+
+        #expect(await viewModel.queue(shuffled: true) == [c, b, a])
+    }
+
+    @Test func lasBloqueadasQuedanFuera() async {
+        let viewModel = await viewModel(QueueLibrary(liked: [[a, locked, b]]), section: .likes)
+
+        #expect(await viewModel.queue(shuffled: false) == [a, b])
+    }
+
+    @Test func unaSeccionVaciaNoMuestraLosBotones() async {
+        let viewModel = await viewModel(QueueLibrary(), section: .likes)
+
+        #expect(!viewModel.canPlaySection)
+        #expect(await viewModel.queue(shuffled: false) == nil)
+    }
+
+    @Test func unaSeccionSoloConBloqueadasNoMuestraLosBotones() async {
+        let viewModel = await viewModel(QueueLibrary(liked: [[locked]]), section: .likes)
+
+        #expect(!viewModel.canPlaySection)
+    }
+
+    @Test func siLoReproducibleEstaEnOtraPaginaSeMuestranLosBotones() async {
+        let viewModel = await viewModel(QueueLibrary(liked: [[locked], [a]]), section: .likes)
+        #expect(!viewModel.canPlaySection)
+
+        await viewModel.findPlayableTracks()
+
+        #expect(viewModel.canPlaySection)
+    }
+
+    @Test func siFallaUnaPaginaNoSeReproduceUnaColaIncompleta() async {
+        let viewModel = await viewModel(
+            QueueLibrary(liked: [[a], [b]], failingLikesCursor: "1"), section: .likes
+        )
+
+        #expect(await viewModel.queue(shuffled: false) == nil)
+        #expect(viewModel.queueLoader.error == .offline)
+    }
+
+    @Test func unaCancionRepetidaEnElHistorialEntraUnaVez() async {
+        let date = Date(timeIntervalSince1970: 0)
+        let viewModel = await viewModel(
+            QueueLibrary(played: [
+                [PlayEvent(id: "1", track: b, playedAt: date), PlayEvent(id: "2", track: a, playedAt: date)],
+                [PlayEvent(id: "3", track: b, playedAt: date)]
+            ]),
+            section: .history
+        )
+
+        #expect(await viewModel.queue(shuffled: false) == [b, a])
+    }
+
+    @Test func unAlbumCompradoAportaSusCanciones() async throws {
+        let album = SampleData.albums[0]
+        let expected = try await SampleCatalogRepository().tracks(albumID: album.id).filter { !$0.isLocked }
+        let viewModel = await viewModel(
+            QueueLibrary(),
+            section: .purchases,
+            billing: FakeBilling(records: [purchase("p1", .album, album.id)])
+        )
+
+        let queue = await viewModel.queue(shuffled: false)
+
+        #expect(queue == (expected.isEmpty ? nil : expected))
+    }
+
+    @Test func unaListaSeReproduceConTodasSusPaginas() async {
+        let repository = QueueLibrary(playlistEntries: [
+            [PlaylistEntry(id: "1", track: c), PlaylistEntry(id: "2", track: locked)],
+            [PlaylistEntry(id: "3", track: a), PlaylistEntry(id: "4", track: b)]
+        ])
+        let viewModel = PlaylistDetailViewModel(
+            playlistID: "lista", repository: repository, shuffle: { $0.reversed() }
+        )
+        await viewModel.load()
+
+        #expect(viewModel.canPlay)
+        #expect(await viewModel.queue(shuffled: false) == [c, a, b])
+        #expect(await viewModel.queue(shuffled: true) == [b, a, c])
+    }
+}
