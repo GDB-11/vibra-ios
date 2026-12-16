@@ -63,6 +63,11 @@
 			path = VibraWidgets;
 			sourceTree = "<group>";
 		};
+		7EB2B00000000000000000D4 /* VibraShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = VibraShared;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -98,6 +103,7 @@
 			children = (
 				24DAB50530B65D8800A9365D /* Vibra */,
 				7EB2B00000000000000000D3 /* VibraWidgets */,
+				7EB2B00000000000000000D4 /* VibraShared */,
 				7EB1A00000000000000099D5 /* Vibra-Info.plist */,
 				7EB2B00000000000000000D2 /* VibraWidgets-Info.plist */,
 				7EB1A00000000000000099D4 /* Vibra.storekit */,
@@ -133,6 +139,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				24DAB50530B65D8800A9365D /* Vibra */,
+				7EB2B00000000000000000D4 /* VibraShared */,
 			);
 			name = Vibra;
 			packageProductDependencies = (
@@ -163,6 +170,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				7EB2B00000000000000000D3 /* VibraWidgets */,
+				7EB2B00000000000000000D4 /* VibraShared */,
 			);
 			name = VibraWidgets;
 			packageProductDependencies = (
