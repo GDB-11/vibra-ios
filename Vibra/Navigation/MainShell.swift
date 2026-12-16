@@ -133,22 +133,7 @@ struct MainShell: View {
                 onSelectArtist: { router.push(.artist(id: $0.id)) }
             )
         case .library:
-            LibraryView(
-                viewModel: LibraryViewModel(
-                    repository: environment.library,
-                    billing: environment.billing,
-                    catalog: environment.catalog,
-                    tracks: environment.tracks,
-                    likes: environment.likes,
-                    entitlements: environment.entitlements,
-                    downloads: environment.downloads
-                ),
-                onSelectPlaylist: { router.push(.playlist(id: $0.id)) },
-                onSelectTrack: { open($0) },
-                onPlayQueue: { play(queue: $0) },
-                onSelectAlbum: { router.push(.album(id: $0.id)) },
-                onOpenSubscription: { openSubscription() }
-            )
+            LibraryView(onSelectSection: { router.push(.librarySection($0)) })
         case .account:
             AccountView(
                 viewModel: AccountViewModel(
@@ -203,6 +188,24 @@ struct MainShell: View {
                 onSelectTrack: { open($0) },
                 onSelectAlbum: { router.push(.album(id: $0.id)) },
                 onSelectArtist: { router.push(.artist(id: $0.id)) }
+            )
+        case .librarySection(let section):
+            LibrarySectionView(
+                viewModel: LibraryViewModel(
+                    section: section,
+                    repository: environment.library,
+                    billing: environment.billing,
+                    catalog: environment.catalog,
+                    tracks: environment.tracks,
+                    likes: environment.likes,
+                    entitlements: environment.entitlements,
+                    downloads: environment.downloads
+                ),
+                onSelectPlaylist: { router.push(.playlist(id: $0.id)) },
+                onSelectTrack: { open($0) },
+                onPlayQueue: { play(queue: $0) },
+                onSelectAlbum: { router.push(.album(id: $0.id)) },
+                onOpenSubscription: { openSubscription() }
             )
         case .playlist(let id):
             PlaylistDetailView(

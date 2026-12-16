@@ -4,7 +4,7 @@ import Observation
 @Observable
 @MainActor
 public final class LibraryViewModel {
-    public enum Section: Hashable, Sendable {
+    public enum Section: CaseIterable, Hashable, Sendable {
         case playlists
         case likes
         case history
@@ -34,6 +34,7 @@ public final class LibraryViewModel {
     private let downloads: (any DownloadsControlling)?
 
     public init(
+        section: Section = .playlists,
         repository: any LibraryRepository,
         billing: any BillingRepository,
         catalog: any CatalogRepository,
@@ -43,6 +44,7 @@ public final class LibraryViewModel {
         downloads: (any DownloadsControlling)? = nil,
         shuffle: @escaping @Sendable ([Track]) -> [Track] = { $0.shuffled() }
     ) {
+        self.section = section
         self.catalog = catalog
         self.shuffle = shuffle
         self.downloads = downloads

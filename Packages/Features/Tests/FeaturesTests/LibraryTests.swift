@@ -357,6 +357,38 @@ struct LibraryQueueTests {
         return viewModel
     }
 
+    @Test func unaPantallaDeComprasCargaSusCompras() async {
+        let album = SampleData.albums[0]
+        let viewModel = LibraryViewModel(
+            section: .purchases,
+            repository: QueueLibrary(),
+            billing: FakeBilling(records: [purchase("p1", .album, album.id)]),
+            catalog: SampleCatalogRepository(),
+            tracks: SampleTrackListRepository()
+        )
+
+        await viewModel.loadCurrentSection()
+
+        #expect(viewModel.purchases.state.value == [.album(album)])
+    }
+
+    @Test func unaPantallaDeHistorialSoloCargaElHistorial() async {
+        let viewModel = LibraryViewModel(
+            section: .history,
+            repository: QueueLibrary(),
+            billing: FakeBilling(),
+            catalog: SampleCatalogRepository(),
+            tracks: SampleTrackListRepository()
+        )
+
+        await viewModel.loadCurrentSection()
+
+        #expect(viewModel.history.state.value != nil)
+        #expect(viewModel.likedTracks.state.value == nil)
+        #expect(viewModel.playlists.state.value == nil)
+        #expect(viewModel.purchases.state.value == nil)
+    }
+
     @Test func reproducirRespetaElOrdenYLeeTodasLasPaginas() async {
         let viewModel = await viewModel(QueueLibrary(liked: [[a, b], [c]]), section: .likes)
 
