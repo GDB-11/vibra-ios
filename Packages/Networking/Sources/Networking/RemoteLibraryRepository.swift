@@ -96,6 +96,21 @@ public struct RemoteLibraryRepository: LibraryRepository {
         }
     }
 
+    public func removeEntry(_ entryID: String, fromPlaylist playlistID: String) async throws {
+        try await mappingContentErrors { () async throws -> Void in
+            switch try await client.removePlaylistTrack(path: .init(id: playlistID, entryId: entryID)) {
+            case .noContent:
+                return
+            case .unauthorized:
+                throw await expireSession()
+            case .notFound:
+                throw ContentError.notFound
+            case .badRequest, .internalServerError, .undocumented:
+                throw ContentError.unexpected
+            }
+        }
+    }
+
     public func likedTracks(cursor: String?) async throws -> Page<Track> {
         try await mappingContentErrors {
             switch try await client.listLikedTracks(query: .init(limit: Self.likesPageSize, cursor: cursor)) {

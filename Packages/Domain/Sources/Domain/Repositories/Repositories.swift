@@ -53,6 +53,8 @@ public protocol LibraryRepository: PlayHistoryRecording {
     func createPlaylist(name: String) async throws -> Playlist
     func entries(playlistID: String, cursor: String?) async throws -> Page<PlaylistEntry>
     func addTrack(_ trackID: String, toPlaylist playlistID: String) async throws
+    /// Quita una entrada, no la canción: la misma canción puede estar varias veces en una lista.
+    func removeEntry(_ entryID: String, fromPlaylist playlistID: String) async throws
     /// De la marcada más recientemente a la más antigua.
     func likedTracks(cursor: String?) async throws -> Page<Track>
     func setTrackLiked(_ isLiked: Bool, trackID: String) async throws

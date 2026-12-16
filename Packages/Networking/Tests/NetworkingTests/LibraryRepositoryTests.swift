@@ -76,6 +76,15 @@ struct RemoteLibraryRepositoryTests {
         }
     }
 
+    @Test func quitarDeUnaListaAceptaLaRespuestaVacia() async throws {
+        let repository = try makeRepository(status: 204)
+
+        try await repository.removeEntry(
+            "11111111-1111-4111-8111-111111111111",
+            fromPlaylist: "55555555-5555-4555-8555-555555555555"
+        )
+    }
+
     @Test func marcarMeGustaAceptaLaRespuestaVacia() async throws {
         let repository = try makeRepository(status: 204)
 

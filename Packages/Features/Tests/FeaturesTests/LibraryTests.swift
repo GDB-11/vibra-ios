@@ -51,6 +51,7 @@ private final class FakeLibrary: LibraryRepository {
         var unliked: [String] = []
         var created: [String] = []
         var added: [String] = []
+        var removed: [String] = []
     }
 
     private let calls = Mutex(Calls())
@@ -78,6 +79,11 @@ private final class FakeLibrary: LibraryRepository {
     func addTrack(_ trackID: String, toPlaylist playlistID: String) async throws {
         if let writeError { throw writeError }
         calls.withLock { $0.added.append("\(trackID)>\(playlistID)") }
+    }
+
+    func removeEntry(_ entryID: String, fromPlaylist playlistID: String) async throws {
+        if let writeError { throw writeError }
+        calls.withLock { $0.removed.append("\(entryID)<\(playlistID)") }
     }
 
     func likedTracks(cursor: String?) async throws -> Page<Track> {
@@ -324,6 +330,7 @@ private struct QueueLibrary: LibraryRepository {
         queuePage(playlistEntries, cursor: cursor)
     }
     func addTrack(_ trackID: String, toPlaylist playlistID: String) async throws {}
+    func removeEntry(_ entryID: String, fromPlaylist playlistID: String) async throws {}
     func likedTracks(cursor: String?) async throws -> Page<Track> {
         if let failingLikesCursor, cursor == failingLikesCursor { throw ContentError.offline }
         return queuePage(liked, cursor: cursor)
@@ -387,6 +394,29 @@ struct LibraryQueueTests {
         #expect(viewModel.likedTracks.state.value == nil)
         #expect(viewModel.playlists.state.value == nil)
         #expect(viewModel.purchases.state.value == nil)
+    }
+
+    @Test func quitarDeLaListaSacaSoloEsaEntrada() async {
+        let repository = QueueLibrary(playlistEntries: [[
+            PlaylistEntry(id: "e1", track: a), PlaylistEntry(id: "e2", track: a)
+        ]])
+        let viewModel = PlaylistDetailViewModel(playlistID: "lista", repository: repository)
+        await viewModel.load()
+
+        await viewModel.remove(PlaylistEntry(id: "e1", track: a))
+
+        #expect(viewModel.entries.state.value?.map(\.id) == ["e2"])
+        #expect(viewModel.removeErrorMessage == nil)
+    }
+
+    @Test func siFallaAlQuitarSeAvisa() async {
+        let viewModel = PlaylistDetailViewModel(
+            playlistID: "lista", repository: FakeLibrary(writeError: ContentError.offline)
+        )
+
+        await viewModel.remove(PlaylistEntry(id: "e1", track: a))
+
+        #expect(viewModel.removeErrorMessage == "No se pudo quitar la canción de la lista.")
     }
 
     @Test func reproducirRespetaElOrdenYLeeTodasLasPaginas() async {

@@ -34,7 +34,8 @@ public struct PlaylistDetailView: View {
                     subtitle: entry.track.albumTitle,
                     duration: entry.track.durationSeconds.formattedAsTrackTime,
                     isLocked: entry.track.isLocked,
-                    trackID: entry.track.id
+                    trackID: entry.track.id,
+                    onRemoveFromPlaylist: { Task { await viewModel.remove(entry) } }
                 ) {
                     viewModel.queueLoader.cancel()
                     onSelectTrack(entry.track)
@@ -77,6 +78,9 @@ public struct PlaylistDetailView: View {
                     onPlay: { play(shuffled: false) },
                     onShuffle: { play(shuffled: true) }
                 )
+            }
+            if let message = viewModel.removeErrorMessage {
+                NoticeBanner(message, isError: true) { viewModel.dismissRemoveError() }
             }
             if let error = viewModel.queueLoader.error {
                 NoticeBanner(error.libraryMessage, isError: true) { viewModel.queueLoader.cancel() }

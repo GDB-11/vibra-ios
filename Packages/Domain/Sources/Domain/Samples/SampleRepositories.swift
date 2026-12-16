@@ -115,6 +115,8 @@ public struct SampleLibraryRepository: LibraryRepository {
 
     public func addTrack(_ trackID: String, toPlaylist playlistID: String) async throws {}
 
+    public func removeEntry(_ entryID: String, fromPlaylist playlistID: String) async throws {}
+
     public func likedTracks(cursor: String?) async throws -> Page<Track> {
         Page(items: isEmpty ? [] : SampleData.likedTracks)
     }

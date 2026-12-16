@@ -213,6 +213,7 @@ public final class LibraryViewModel {
 public final class PlaylistDetailViewModel {
     public private(set) var state: LoadState<Playlist> = .idle
     public private(set) var loadError: ContentError?
+    public private(set) var removeErrorMessage: String?
     public let entries: PagedList<PlaylistEntry>
     public let queueLoader = QueueLoader()
 
@@ -254,6 +255,26 @@ public final class PlaylistDetailViewModel {
             return shuffled ? shuffle(tracks) : tracks
         }
     }
+
+    public func remove(_ entry: PlaylistEntry) async {
+        removeErrorMessage = nil
+        do {
+            try await repository.removeEntry(entry.id, fromPlaylist: playlistID)
+        } catch is CancellationError {
+            return
+        } catch ContentError.notFound {
+            // Ya no estaba: la pantalla se pone al día igual.
+        } catch {
+            removeErrorMessage = String(localized: "No se pudo quitar la canción de la lista.")
+            return
+        }
+        queueLoader.cancel()
+        entries.remove(id: entry.id)
+        // El número de canciones lo da el backend.
+        await loadPlaylist()
+    }
+
+    public func dismissRemoveError() { removeErrorMessage = nil }
 
     public var currentEntitlements: Entitlements? { entitlements?.entitlements }
 

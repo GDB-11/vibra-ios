@@ -117,6 +117,15 @@ public final class PagedList<Item: Identifiable & Sendable> {
         }
     }
 
+    /// Quita un elemento que ya se borró en el backend, sin volver a la primera página.
+    func remove(id: Item.ID) {
+        guard let items = state.value else { return }
+        state = .loaded(items.filter { $0.id != id })
+        // Puede que fuera lo único reproducible: hay que volver a mirarlo.
+        foundPlayableBeyondLoaded = false
+        loadCount += 1
+    }
+
     /// Los elementos repetidos entre páginas romperían la identidad de las filas.
     private static func appending(_ new: [Item], to items: [Item]) -> [Item] {
         var seen = Set(items.map(\.id))

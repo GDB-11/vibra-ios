@@ -168,6 +168,7 @@ public struct TrackRow: View {
     private let duration: String?
     private let isLocked: Bool
     private let trackID: String?
+    private let onRemoveFromPlaylist: (() -> Void)?
     private let action: () -> Void
     @Environment(\.trackActions) private var trackActions
 
@@ -178,6 +179,7 @@ public struct TrackRow: View {
         duration: String? = nil,
         isLocked: Bool = false,
         trackID: String? = nil,
+        onRemoveFromPlaylist: (() -> Void)? = nil,
         action: @escaping () -> Void
     ) {
         self.leading = leading
@@ -186,6 +188,7 @@ public struct TrackRow: View {
         self.duration = duration
         self.isLocked = isLocked
         self.trackID = trackID
+        self.onRemoveFromPlaylist = onRemoveFromPlaylist
         self.action = action
     }
 
@@ -278,6 +281,12 @@ public struct TrackRow: View {
                 Label(String(localized: "Añadir a una lista"), systemImage: "text.badge.plus")
             }
             downloadMenuItem(trackID: trackID, status: status, actions: actions)
+            if let onRemoveFromPlaylist {
+                Divider()
+                Button(role: .destructive, action: onRemoveFromPlaylist) {
+                    Label(String(localized: "Quitar de esta lista"), systemImage: "minus.circle")
+                }
+            }
         } label: {
             Image(systemName: "ellipsis")
                 .font(.footnote.bold())
