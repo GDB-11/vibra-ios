@@ -11,15 +11,58 @@ public final class PagedList<Item: Identifiable & Sendable> {
     public private(set) var nextPageError: ContentError?
     /// Cursor de la página siguiente; `nil` cuando no hay más.
     public private(set) var nextCursor: String?
+    /// Cargas de la primera página que terminaron bien.
+    private(set) var loadCount = 0
+    /// Hay algo reproducible en una página que la pantalla todavía no ha pedido.
+    private var foundPlayableBeyondLoaded = false
 
     @ObservationIgnored private let fetch: @Sendable (String?) async throws -> Page<Item>
+    @ObservationIgnored private let isPlayable: @Sendable (Item) -> Bool
     @ObservationIgnored private var isLoading = false
     @ObservationIgnored private var isLoadingNextPage = false
     /// Cambia con cada recarga, para descartar respuestas de una lista anterior.
     @ObservationIgnored private var generation = 0
 
-    init(fetch: @escaping @Sendable (String?) async throws -> Page<Item>) {
+    init(
+        isPlayable: @escaping @Sendable (Item) -> Bool = { _ in false },
+        fetch: @escaping @Sendable (String?) async throws -> Page<Item>
+    ) {
+        self.isPlayable = isPlayable
         self.fetch = fetch
+    }
+
+    var containsPlayable: Bool {
+        foundPlayableBeyondLoaded || state.value?.contains(where: isPlayable) == true
+    }
+
+    /// Si lo cargado no tiene nada reproducible, mira en las páginas que faltan hasta encontrar algo.
+    func findPlayableBeyondLoaded() async {
+        guard !containsPlayable, var cursor = nextCursor else { return }
+        let current = generation
+        var seen = Set<String>()
+        while seen.insert(cursor).inserted {
+            guard let page = try? await fetch(cursor), current == generation, !Task.isCancelled else { return }
+            if page.items.contains(where: isPlayable) {
+                foundPlayableBeyondLoaded = true
+                return
+            }
+            guard let next = page.nextCursor else { return }
+            cursor = next
+        }
+    }
+
+    /// Todas las páginas desde la primera, sin cambiar lo que muestra la pantalla.
+    func allItems() async throws -> [Item] {
+        var items: [Item] = []
+        var cursor: String?
+        var seen = Set<String>()
+        repeat {
+            try Task.checkCancellation()
+            let page = try await fetch(cursor)
+            items = Self.appending(page.items, to: items)
+            cursor = page.nextCursor
+        } while cursor.map { seen.insert($0).inserted } ?? false
+        return items
     }
 
     /// Pide la primera página.
@@ -40,6 +83,8 @@ public final class PagedList<Item: Identifiable & Sendable> {
             state = .loaded(Self.appending(page.items, to: []))
             nextCursor = page.nextCursor
             nextPageError = nil
+            foundPlayableBeyondLoaded = false
+            loadCount += 1
         } catch is CancellationError {
             return
         } catch {

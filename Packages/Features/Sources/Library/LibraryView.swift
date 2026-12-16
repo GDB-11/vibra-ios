@@ -6,6 +6,7 @@ public struct LibraryView: View {
     @State private var viewModel: LibraryViewModel
     private let onSelectPlaylist: (Playlist) -> Void
     private let onSelectTrack: (Track) -> Void
+    private let onPlayQueue: ([Track]) -> Void
     private let onSelectAlbum: (Album) -> Void
     private let onOpenSubscription: () -> Void
 
@@ -13,12 +14,14 @@ public struct LibraryView: View {
         viewModel: LibraryViewModel,
         onSelectPlaylist: @escaping (Playlist) -> Void,
         onSelectTrack: @escaping (Track) -> Void,
+        onPlayQueue: @escaping ([Track]) -> Void,
         onSelectAlbum: @escaping (Album) -> Void,
         onOpenSubscription: @escaping () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onSelectPlaylist = onSelectPlaylist
         self.onSelectTrack = onSelectTrack
+        self.onPlayQueue = onPlayQueue
         self.onSelectAlbum = onSelectAlbum
         self.onOpenSubscription = onOpenSubscription
     }
@@ -38,11 +41,26 @@ public struct LibraryView: View {
             .padding(.horizontal, 20)
             .padding(.top, 8)
 
+            if viewModel.canPlaySection {
+                PlayShuffleButtons(
+                    isLoading: viewModel.queueLoader.isLoading,
+                    onPlay: { play(shuffled: false) },
+                    onShuffle: { play(shuffled: true) }
+                )
+                .padding(.horizontal, 20)
+            }
+            if let error = viewModel.queueLoader.error {
+                NoticeBanner(error.libraryMessage, isError: true) { viewModel.queueLoader.cancel() }
+                    .padding(.horizontal, 20)
+            }
+
             sectionContent
                 .frame(maxHeight: .infinity)
         }
         .background { AeroBackground() }
         .task { await viewModel.load() }
+        .task(id: viewModel.playableCheckID) { await viewModel.findPlayableTracks() }
+        .onDisappear { viewModel.queueLoader.cancel() }
         .onChange(of: viewModel.section) {
             Task { await viewModel.loadCurrentSection() }
         }
@@ -53,6 +71,14 @@ public struct LibraryView: View {
             // Tras comprar, restaurar o cancelar, el backend devuelve los candados nuevos.
             guard old != nil, new != nil else { return }
             Task { await viewModel.load() }
+        }
+    }
+
+    private func play(shuffled: Bool) {
+        Task {
+            if let tracks = await viewModel.queue(shuffled: shuffled) {
+                onPlayQueue(tracks)
+            }
         }
     }
 
@@ -211,6 +237,7 @@ public struct LibraryView: View {
             isLocked: track.isLocked,
             trackID: track.id
         ) {
+            viewModel.queueLoader.cancel()
             onSelectTrack(track)
         }
     }
@@ -226,6 +253,7 @@ public struct LibraryView: View {
         ),
         onSelectPlaylist: { _ in },
         onSelectTrack: { _ in },
+        onPlayQueue: { _ in },
         onSelectAlbum: { _ in },
         onOpenSubscription: {}
     )
@@ -242,6 +270,7 @@ public struct LibraryView: View {
         ),
         onSelectPlaylist: { _ in },
         onSelectTrack: { _ in },
+        onPlayQueue: { _ in },
         onSelectAlbum: { _ in },
         onOpenSubscription: {}
     )

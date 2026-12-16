@@ -5,15 +5,18 @@ import SwiftUI
 public struct AlbumDetailView: View {
     @State private var viewModel: AlbumDetailViewModel
     private let onSelectTrack: (Track) -> Void
+    private let onPlayQueue: ([Track]) -> Void
     private let onBuyAlbum: (Album) -> Void
 
     public init(
         viewModel: AlbumDetailViewModel,
         onSelectTrack: @escaping (Track) -> Void,
+        onPlayQueue: @escaping ([Track]) -> Void,
         onBuyAlbum: @escaping (Album) -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onSelectTrack = onSelectTrack
+        self.onPlayQueue = onPlayQueue
         self.onBuyAlbum = onBuyAlbum
     }
 
@@ -84,16 +87,13 @@ public struct AlbumDetailView: View {
     }
 
     private func actions(_ content: AlbumDetailContent) -> some View {
-        HStack(spacing: 10) {
-            Button {
-                if let first = content.tracks.first {
-                    onSelectTrack(first)
-                }
-            } label: {
-                Label(String(localized: "Reproducir"), systemImage: "play.fill")
-                    .frame(maxWidth: .infinity)
+        VStack(spacing: 10) {
+            if viewModel.canPlay {
+                PlayShuffleButtons(
+                    onPlay: { onPlayQueue(viewModel.queue(shuffled: false)) },
+                    onShuffle: { onPlayQueue(viewModel.queue(shuffled: true)) }
+                )
             }
-            .buttonStyle(AeroPrimaryButtonStyle())
 
             if content.album.isLocked {
                 Button {
@@ -118,6 +118,7 @@ public struct AlbumDetailView: View {
                 catalog: SampleCatalogRepository()
             ),
             onSelectTrack: { _ in },
+            onPlayQueue: { _ in },
             onBuyAlbum: { _ in }
         )
     }

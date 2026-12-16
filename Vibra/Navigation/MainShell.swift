@@ -145,6 +145,7 @@ struct MainShell: View {
                 ),
                 onSelectPlaylist: { router.push(.playlist(id: $0.id)) },
                 onSelectTrack: { open($0) },
+                onPlayQueue: { play(queue: $0) },
                 onSelectAlbum: { router.push(.album(id: $0.id)) },
                 onOpenSubscription: { openSubscription() }
             )
@@ -182,6 +183,7 @@ struct MainShell: View {
                     entitlements: environment.entitlements
                 ),
                 onSelectTrack: { open($0) },
+                onPlayQueue: { play(queue: $0) },
                 onBuyAlbum: { router.sheet = .albumPurchase($0) }
             )
         case .artist(let id):
@@ -209,7 +211,8 @@ struct MainShell: View {
                     repository: environment.library,
                     entitlements: environment.entitlements
                 ),
-                onSelectTrack: { open($0) }
+                onSelectTrack: { open($0) },
+                onPlayQueue: { play(queue: $0) }
             )
         }
     }
@@ -257,6 +260,12 @@ struct MainShell: View {
     /// Siempre se pide la reproducción: quién puede oír qué lo decide el backend.
     private func open(_ track: Track) {
         environment.playback.play(track, isPreview: false)
+        router.present(.player)
+    }
+
+    private func play(queue tracks: [Track]) {
+        guard !tracks.isEmpty else { return }
+        environment.playback.play(queue: tracks)
         router.present(.player)
     }
 

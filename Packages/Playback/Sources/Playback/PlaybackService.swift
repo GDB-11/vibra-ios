@@ -14,6 +14,15 @@ public final class PlaybackService: PlaybackControlling {
     private static let maxElapsedStep = 2.0
     /// Avances lejos del destino que se descartan tras un salto, por si son anteriores a él.
     private static let maxStaleElapsedEvents = 4
+    /// Pasado este punto, «anterior» reinicia la pista en lugar de volver a la anterior.
+    private static let restartThresholdSeconds = 3.0
+
+    /// Hacia dónde se busca otra pista si la que se está cargando no se puede reproducir.
+    private enum SkipDirection {
+        case forward
+        /// Si no queda ninguna reproducible hacia atrás, se vuelve a `origin`.
+        case backward(origin: Int)
+    }
 
     public private(set) var nowPlaying: NowPlaying?
     public private(set) var issue: PlaybackIssue?
@@ -26,6 +35,17 @@ public final class PlaybackService: PlaybackControlling {
     @ObservationIgnored private let remoteCommands: any RemoteCommandHandling
     @ObservationIgnored private let history: (any PlayHistoryRecording)?
     @ObservationIgnored private let downloads: (any LocalAudioProviding)?
+    @ObservationIgnored private let background: (any BackgroundActivity)?
+
+    @ObservationIgnored private var queue: [Track] = []
+    @ObservationIgnored private var queueIndex = 0
+    /// `false` con una canción suelta: sus bloqueos y fallos se publican en lugar de saltarse.
+    @ObservationIgnored private var isQueue = false
+    @ObservationIgnored private var skipDirection = SkipDirection.forward
+    /// Último fallo saltado. Se avisa solo si la cola se queda sin pistas reproducibles.
+    @ObservationIgnored private var lastSkippedFailure: PlaybackIssue?
+    /// Posición exacta. `NowPlaying` la trunca a segundos, que no basta para el umbral de «anterior».
+    @ObservationIgnored private var positionSeconds = 0.0
 
     /// Carga en curso. Es visible en el módulo para que las pruebas puedan esperarla.
     @ObservationIgnored private(set) var loadTask: Task<Void, Never>?
@@ -56,7 +76,8 @@ public final class PlaybackService: PlaybackControlling {
             publisher: SystemNowPlayingPublisher(),
             remoteCommands: SystemRemoteCommandController(),
             history: history,
-            downloads: downloads
+            downloads: downloads,
+            background: SystemBackgroundActivity()
         )
     }
 
@@ -67,10 +88,12 @@ public final class PlaybackService: PlaybackControlling {
         publisher: any NowPlayingPublishing,
         remoteCommands: any RemoteCommandHandling,
         history: (any PlayHistoryRecording)? = nil,
-        downloads: (any LocalAudioProviding)? = nil
+        downloads: (any LocalAudioProviding)? = nil,
+        background: (any BackgroundActivity)? = nil
     ) {
         self.streaming = streaming
         self.downloads = downloads
+        self.background = background
         self.engine = engine
         self.session = session
         self.publisher = publisher
@@ -85,22 +108,56 @@ public final class PlaybackService: PlaybackControlling {
     // MARK: - Intenciones
 
     public func play(_ track: Track, isPreview: Bool) {
+        replaceQueue(with: [track], isQueue: false)
+        load(track, isPreview: isPreview, playing: true)
+    }
+
+    public func play(queue tracks: [Track]) {
+        guard let first = tracks.first else { return }
+        replaceQueue(with: tracks, isQueue: true)
+        load(first, isPreview: false, playing: true)
+    }
+
+    private func replaceQueue(with tracks: [Track], isQueue: Bool) {
+        queue = tracks
+        queueIndex = 0
+        self.isQueue = isQueue
+        skipDirection = .forward
+        lastSkippedFailure = nil
+        resumesAfterInterruption = false
+    }
+
+    private var nextIndex: Int? {
+        queueIndex + 1 < queue.count ? queueIndex + 1 : nil
+    }
+
+    private func move(to index: Int, direction: SkipDirection, playing: Bool) {
+        queueIndex = index
+        skipDirection = direction
+        load(queue[index], isPreview: false, playing: playing)
+    }
+
+    /// Carga `track` sin tocar la cola.
+    private func load(_ track: Track, isPreview: Bool, playing: Bool) {
         recordListening()
         loadTask?.cancel()
         engine.reset()
         resetSeekState()
+        positionSeconds = 0
         isLoaded = false
         hasFailed = false
-        resumesAfterInterruption = false
-        wantsToPlay = true
+        wantsToPlay = playing
         issue = nil
         nowPlaying = NowPlaying(
             track: track,
             elapsedSeconds: 0,
             durationSeconds: isPreview ? Self.previewDurationSeconds : track.durationSeconds,
-            isPlaying: true,
+            isPlaying: playing,
             isPreview: isPreview
         )
+        if isQueue, playing {
+            background?.begin()
+        }
 
         loadTask = Task { [weak self, streaming = self.streaming, downloads = self.downloads] in
             let local = await downloads?.localAudio(trackID: track.id) ?? .notDownloaded
@@ -111,7 +168,7 @@ public final class PlaybackService: PlaybackControlling {
             case .available(let fileURL):
                 result = .success(.granted(url: fileURL))
             case .locked:
-                self?.abandon(with: .downloadLocked(track: track))
+                self?.giveUp(with: .downloadLocked(track: track))
                 return
             case .notDownloaded:
                 do {
@@ -134,18 +191,30 @@ public final class PlaybackService: PlaybackControlling {
         }
     }
 
-    /// Sin efecto hasta que exista la cola de reproducción.
-    public func skipToNext() {}
+    public func skipToNext() {
+        guard nowPlaying != nil, let next = nextIndex else { return }
+        move(to: next, direction: .forward, playing: wantsToPlay)
+    }
 
-    /// Sin efecto hasta que exista la cola de reproducción.
-    public func skipToPrevious() {}
+    public func skipToPrevious() {
+        guard nowPlaying != nil else { return }
+        guard queueIndex > 0, positionSeconds <= Self.restartThresholdSeconds else {
+            seek(to: 0)
+            return
+        }
+        move(to: queueIndex - 1, direction: .backward(origin: queueIndex), playing: wantsToPlay)
+    }
 
     public func clearIssue() {
         issue = nil
     }
 
     public func waitUntilLoaded() async {
-        await loadTask?.value
+        // Saltar una pista de la cola encadena otra carga.
+        while let task = loadTask {
+            await task.value
+            if task == loadTask { return }
+        }
     }
 
     public func stop() {
@@ -158,6 +227,9 @@ public final class PlaybackService: PlaybackControlling {
         hasFailed = false
         resumesAfterInterruption = false
         resetSeekState()
+        replaceQueue(with: [], isQueue: false)
+        positionSeconds = 0
+        background?.end()
         engine.reset()
         nowPlaying = nil
         publisher.clear()
@@ -178,13 +250,13 @@ public final class PlaybackService: PlaybackControlling {
             playsPreview = false
         case .success(.locked(let previewURL)):
             guard isPreview, let previewURL else {
-                abandon(with: .locked(track: track, hasPreview: previewURL != nil))
+                giveUp(with: .locked(track: track, hasPreview: previewURL != nil))
                 return
             }
             url = previewURL
             playsPreview = true
         case .failure(let reason):
-            abandon(with: .failed(track: track, reason: reason))
+            giveUp(with: .failed(track: track, reason: reason))
             return
         }
 
@@ -211,7 +283,43 @@ public final class PlaybackService: PlaybackControlling {
         if wantsToPlay {
             engine.play()
         }
+        lastSkippedFailure = nil
+        background?.end()
         publish()
+    }
+
+    /// La pista no se puede reproducir. Una canción suelta se abandona; en una cola se pasa a otra,
+    /// sin pasar por `stop()` para que el widget y la Live Activity no se vacíen.
+    private func giveUp(with newIssue: PlaybackIssue) {
+        guard isQueue else {
+            abandon(with: newIssue)
+            return
+        }
+        if case .failed(_, let reason) = newIssue {
+            // No son fallos de esta pista: saltar pediría la cola entera al backend.
+            if reason == .sessionExpired || reason == .tooManyRequests {
+                abandon(with: newIssue)
+                return
+            }
+            lastSkippedFailure = newIssue
+        }
+
+        switch skipDirection {
+        case .backward(let origin):
+            if queueIndex > 0 {
+                move(to: queueIndex - 1, direction: skipDirection, playing: wantsToPlay)
+            } else {
+                move(to: origin, direction: .forward, playing: wantsToPlay)
+            }
+        case .forward:
+            if let next = nextIndex {
+                move(to: next, direction: .forward, playing: wantsToPlay)
+            } else {
+                let failure = lastSkippedFailure
+                stop()
+                issue = failure
+            }
+        }
     }
 
     /// Deja de reproducir y publica el motivo.
@@ -234,7 +342,15 @@ public final class PlaybackService: PlaybackControlling {
 
         // Un elemento fallido no se puede reanudar: se vuelve a pedir la URL desde el principio.
         if hasFailed {
-            play(current.track, isPreview: current.isPreview)
+            resumesAfterInterruption = false
+            load(current.track, isPreview: current.isPreview, playing: true)
+            return
+        }
+
+        // Se saltó al final estando en pausa: toca la siguiente.
+        if isAtEnd, let next = nextIndex {
+            resumesAfterInterruption = false
+            move(to: next, direction: .forward, playing: true)
             return
         }
 
@@ -256,6 +372,7 @@ public final class PlaybackService: PlaybackControlling {
             isAtEnd = false
             pendingSeek = nil
             engine.seek(to: 0)
+            positionSeconds = 0
             update(elapsedSeconds: 0, isFinished: false)
         }
         if isLoaded {
@@ -272,6 +389,7 @@ public final class PlaybackService: PlaybackControlling {
         isAtEnd = target >= Double(current.durationSeconds)
         pendingSeek = (target, Self.maxStaleElapsedEvents)
         lastPosition = nil
+        positionSeconds = target
         update(elapsedSeconds: Int(target), isFinished: false)
         publish()
     }
@@ -305,6 +423,7 @@ public final class PlaybackService: PlaybackControlling {
             if !canSeek { canSeek = true }
             guard !isStale(seconds) else { return }
             countListening(at: seconds)
+            positionSeconds = max(seconds, 0)
             update(elapsedSeconds: min(max(Int(seconds), 0), current.durationSeconds))
         case .duration(let seconds):
             guard seconds.isFinite, seconds > 0 else { return }
@@ -314,6 +433,11 @@ public final class PlaybackService: PlaybackControlling {
             update(durationSeconds: duration)
             publish()
         case .finished:
+            // Sin marcarla como terminada: fuera de la app eso vacía el widget y la Live Activity.
+            if let next = nextIndex {
+                move(to: next, direction: .forward, playing: wantsToPlay)
+                return
+            }
             wantsToPlay = false
             pendingSeek = nil
             engine.pause()
@@ -321,6 +445,11 @@ public final class PlaybackService: PlaybackControlling {
             publish()
             recordListening()
         case .failed:
+            if isQueue {
+                skipDirection = .forward
+                giveUp(with: .failed(track: current.track, reason: .unexpected))
+                return
+            }
             wantsToPlay = false
             isLoaded = false
             hasFailed = true
@@ -359,6 +488,8 @@ public final class PlaybackService: PlaybackControlling {
         case .pause: pause()
         case .togglePlayPause: togglePlayPause()
         case .seek(let seconds): seek(to: seconds)
+        case .next: skipToNext()
+        case .previous: skipToPrevious()
         }
     }
 

@@ -5,10 +5,16 @@ import SwiftUI
 public struct PlaylistDetailView: View {
     @State private var viewModel: PlaylistDetailViewModel
     private let onSelectTrack: (Track) -> Void
+    private let onPlayQueue: ([Track]) -> Void
 
-    public init(viewModel: PlaylistDetailViewModel, onSelectTrack: @escaping (Track) -> Void) {
+    public init(
+        viewModel: PlaylistDetailViewModel,
+        onSelectTrack: @escaping (Track) -> Void,
+        onPlayQueue: @escaping ([Track]) -> Void
+    ) {
         _viewModel = State(initialValue: viewModel)
         self.onSelectTrack = onSelectTrack
+        self.onPlayQueue = onPlayQueue
     }
 
     public var body: some View {
@@ -30,6 +36,7 @@ public struct PlaylistDetailView: View {
                     isLocked: entry.track.isLocked,
                     trackID: entry.track.id
                 ) {
+                    viewModel.queueLoader.cancel()
                     onSelectTrack(entry.track)
                 }
             }
@@ -39,6 +46,8 @@ public struct PlaylistDetailView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
+        .task(id: viewModel.playableCheckID) { await viewModel.findPlayableTracks() }
+        .onDisappear { viewModel.queueLoader.cancel() }
         .onChange(of: viewModel.currentEntitlements) { old, new in
             // Tras comprar, restaurar o cancelar, el backend devuelve los candados nuevos.
             guard old != nil, new != nil else { return }
@@ -62,14 +71,23 @@ public struct PlaylistDetailView: View {
                     .foregroundStyle(Theme.secondaryText)
             }
 
-            if let first = viewModel.entries.state.value?.first {
-                Button {
-                    onSelectTrack(first.track)
-                } label: {
-                    Label(String(localized: "Reproducir"), systemImage: "play.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(AeroPrimaryButtonStyle())
+            if viewModel.canPlay {
+                PlayShuffleButtons(
+                    isLoading: viewModel.queueLoader.isLoading,
+                    onPlay: { play(shuffled: false) },
+                    onShuffle: { play(shuffled: true) }
+                )
+            }
+            if let error = viewModel.queueLoader.error {
+                NoticeBanner(error.libraryMessage, isError: true) { viewModel.queueLoader.cancel() }
+            }
+        }
+    }
+
+    private func play(shuffled: Bool) {
+        Task {
+            if let tracks = await viewModel.queue(shuffled: shuffled) {
+                onPlayQueue(tracks)
             }
         }
     }
@@ -79,7 +97,8 @@ public struct PlaylistDetailView: View {
     NavigationStack {
         PlaylistDetailView(
             viewModel: PlaylistDetailViewModel(playlistID: "indie", repository: SampleLibraryRepository()),
-            onSelectTrack: { _ in }
+            onSelectTrack: { _ in },
+            onPlayQueue: { _ in }
         )
     }
     .preferredColorScheme(.dark)

@@ -97,3 +97,39 @@ actor FakeHistory: PlayHistoryRecording {
         plays.append(Play(trackID: trackID, playedMs: playedMs))
     }
 }
+
+/// Responde según la pista. Por defecto concede una URL propia de cada una.
+actor QueueStreaming: StreamingRepository {
+    enum Response: Sendable {
+        case locked
+        case failure(ContentError)
+    }
+
+    private let responses: [String: Response]
+    private(set) var requests: [String] = []
+
+    init(_ responses: [String: Response] = [:]) {
+        self.responses = responses
+    }
+
+    nonisolated static func url(for track: Track) -> URL {
+        URL(fileURLWithPath: "/\(track.id).flac")
+    }
+
+    func streamAccess(trackID: String) async throws -> StreamAccess {
+        requests.append(trackID)
+        switch responses[trackID] {
+        case .locked: return .locked(previewURL: URL(fileURLWithPath: "/previa.m4a"))
+        case .failure(let error): throw error
+        case nil: return .granted(url: URL(fileURLWithPath: "/\(trackID).flac"))
+        }
+    }
+}
+
+@MainActor
+final class FakeBackgroundActivity: BackgroundActivity {
+    private(set) var isActive = false
+
+    func begin() { isActive = true }
+    func end() { isActive = false }
+}

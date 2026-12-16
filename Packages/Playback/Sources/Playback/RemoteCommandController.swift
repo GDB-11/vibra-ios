@@ -6,6 +6,8 @@ enum RemoteCommand: Equatable, Sendable {
     case pause
     case togglePlayPause
     case seek(seconds: Double)
+    case next
+    case previous
 }
 
 @MainActor
@@ -26,10 +28,8 @@ final class SystemRemoteCommandController: RemoteCommandHandling {
         register()
         setEnabled(true)
 
-        // Todavía no hay cola de reproducción.
+        // Con los saltos de unos segundos activos, el sistema los muestra en lugar de anterior y siguiente.
         let center = MPRemoteCommandCenter.shared()
-        center.nextTrackCommand.isEnabled = false
-        center.previousTrackCommand.isEnabled = false
         center.skipForwardCommand.isEnabled = false
         center.skipBackwardCommand.isEnabled = false
     }
@@ -45,6 +45,8 @@ final class SystemRemoteCommandController: RemoteCommandHandling {
         center.pauseCommand.isEnabled = isEnabled
         center.togglePlayPauseCommand.isEnabled = isEnabled
         center.changePlaybackPositionCommand.isEnabled = isEnabled
+        center.nextTrackCommand.isEnabled = isEnabled
+        center.previousTrackCommand.isEnabled = isEnabled
     }
 
     private func register() {
@@ -55,6 +57,8 @@ final class SystemRemoteCommandController: RemoteCommandHandling {
         addTarget(center.playCommand, sending: .play)
         addTarget(center.pauseCommand, sending: .pause)
         addTarget(center.togglePlayPauseCommand, sending: .togglePlayPause)
+        addTarget(center.nextTrackCommand, sending: .next)
+        addTarget(center.previousTrackCommand, sending: .previous)
 
         // `@Sendable` impide que el cierre herede el actor principal: el sistema no garantiza
         // el hilo y un cierre aislado fallaría en ejecución.
