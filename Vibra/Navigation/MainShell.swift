@@ -5,6 +5,7 @@ import LibraryFeature
 import PlayerFeature
 import SearchFeature
 import SettingsFeature
+import Store
 import StoreKit
 import SubscriptionFeature
 import SwiftUI
