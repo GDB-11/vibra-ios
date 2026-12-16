@@ -5,6 +5,8 @@ import SwiftUI
 /// Una sección de la Biblioteca en su propia pantalla.
 public struct LibrarySectionView: View {
     @State private var viewModel: LibraryViewModel
+    @State private var isCreatingPlaylist = false
+    @State private var newPlaylistName = ""
     private let onSelectPlaylist: (Playlist) -> Void
     private let onSelectTrack: (Track) -> Void
     private let onPlayQueue: ([Track]) -> Void
@@ -37,6 +39,10 @@ public struct LibrarySectionView: View {
                 )
                 .padding(.horizontal, 20)
             }
+            if let message = viewModel.createErrorMessage {
+                NoticeBanner(message, isError: true) { viewModel.dismissCreateError() }
+                    .padding(.horizontal, 20)
+            }
             if let error = viewModel.queueLoader.error {
                 NoticeBanner(error.libraryMessage, isError: true) { viewModel.queueLoader.cancel() }
                     .padding(.horizontal, 20)
@@ -49,6 +55,27 @@ public struct LibrarySectionView: View {
         .background { AeroBackground() }
         .navigationTitle(viewModel.section.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if viewModel.section == .playlists {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(String(localized: "Crear lista"), systemImage: "plus", action: startCreatingPlaylist)
+                        .disabled(viewModel.isCreatingPlaylist)
+                }
+            }
+        }
+        .alert(String(localized: "Nueva lista"), isPresented: $isCreatingPlaylist) {
+            TextField(String(localized: "Nombre de la lista"), text: $newPlaylistName)
+            Button(String(localized: "Cancelar"), role: .cancel) {}
+            Button(String(localized: "Crear")) {
+                let name = newPlaylistName
+                Task {
+                    if let playlist = await viewModel.createPlaylist(named: name) {
+                        onSelectPlaylist(playlist)
+                    }
+                }
+            }
+            .disabled(!viewModel.canCreatePlaylist(named: newPlaylistName))
+        }
         .task { await viewModel.loadCurrentSection() }
         .task(id: viewModel.playableCheckID) { await viewModel.findPlayableTracks() }
         .onDisappear { viewModel.queueLoader.cancel() }
@@ -63,6 +90,11 @@ public struct LibrarySectionView: View {
         }
     }
 
+    private func startCreatingPlaylist() {
+        newPlaylistName = ""
+        isCreatingPlaylist = true
+    }
+
     private func play(shuffled: Bool) {
         Task {
             if let tracks = await viewModel.queue(shuffled: shuffled) {
@@ -75,7 +107,11 @@ public struct LibrarySectionView: View {
     private var sectionContent: some View {
         switch viewModel.section {
         case .playlists:
-            PagedListView(list: viewModel.playlists, emptyMessage: String(localized: "Aún no tienes listas.")) {
+            PagedListView(
+                list: viewModel.playlists,
+                emptyMessage: String(localized: "Aún no tienes listas."),
+                emptyAction: (title: String(localized: "Crear lista"), perform: startCreatingPlaylist)
+            ) {
                 EmptyView()
             } row: { playlist in
                 PlaylistRow(playlist: playlist) {

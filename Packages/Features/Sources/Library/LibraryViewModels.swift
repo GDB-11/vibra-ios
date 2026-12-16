@@ -20,6 +20,8 @@ public final class LibraryViewModel {
         }
     }
     public let queueLoader = QueueLoader()
+    public private(set) var isCreatingPlaylist = false
+    public private(set) var createErrorMessage: String?
     public let playlists: PagedList<Playlist>
     public let likedTracks: PagedList<Track>
     public let history: PagedList<PlayEvent>
@@ -27,6 +29,7 @@ public final class LibraryViewModel {
     /// Derechos leídos por esta pantalla, por si los compartidos todavía no están.
     private var loadedEntitlements: LoadState<Entitlements> = .idle
 
+    private let repository: any LibraryRepository
     private let likes: LikesStore?
     private let billing: any BillingRepository
     private let catalog: any CatalogRepository
@@ -46,6 +49,7 @@ public final class LibraryViewModel {
         shuffle: @escaping @Sendable ([Track]) -> [Track] = { $0.shuffled() }
     ) {
         self.section = section
+        self.repository = repository
         self.catalog = catalog
         self.shuffle = shuffle
         self.downloads = downloads
@@ -68,6 +72,34 @@ public final class LibraryViewModel {
         self.likes = likes
         self.entitlements = entitlements
     }
+
+    // MARK: - Crear una lista
+
+    public func canCreatePlaylist(named name: String) -> Bool {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        // El backend admite hasta 100 caracteres.
+        return !isCreatingPlaylist && !name.isEmpty && name.utf16.count <= 100
+    }
+
+    /// La lista creada, o `nil` si no se creó.
+    public func createPlaylist(named name: String) async -> Playlist? {
+        guard canCreatePlaylist(named: name) else { return nil }
+        isCreatingPlaylist = true
+        createErrorMessage = nil
+        defer { isCreatingPlaylist = false }
+        do {
+            return try await repository.createPlaylist(
+                name: name.trimmingCharacters(in: .whitespacesAndNewlines)
+            )
+        } catch is CancellationError {
+            return nil
+        } catch {
+            createErrorMessage = String(localized: "No se pudo crear la lista.")
+            return nil
+        }
+    }
+
+    public func dismissCreateError() { createErrorMessage = nil }
 
     /// Lo descargado sale del dispositivo: no se carga de la red y se ve sin conexión.
     public var downloadedTracks: [Track] { downloads?.tracks.map(\.track) ?? [] }

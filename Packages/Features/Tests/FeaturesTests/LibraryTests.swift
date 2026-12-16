@@ -532,6 +532,40 @@ struct LibraryQueueTests {
         #expect(viewModel.errorMessage == "No se pudo guardar el orden.")
     }
 
+    @Test func crearUnaListaGuardaElNombreSinEspacios() async {
+        let repository = FakeLibrary()
+        let viewModel = makeViewModel(repository)
+
+        let playlist = await viewModel.createPlaylist(named: "  Viaje  ")
+
+        #expect(playlist?.name == "Viaje")
+        #expect(repository.recorded.created == ["Viaje"])
+    }
+
+    @Test func noSeCreaUnaListaSinNombre() async {
+        let repository = FakeLibrary()
+        let viewModel = makeViewModel(repository)
+
+        #expect(await viewModel.createPlaylist(named: "   ") == nil)
+        #expect(repository.recorded.created.isEmpty)
+    }
+
+    @Test func siFallaAlCrearSeAvisa() async {
+        let viewModel = makeViewModel(QueueLibrary())
+
+        #expect(await viewModel.createPlaylist(named: "Viaje") == nil)
+        #expect(viewModel.createErrorMessage == "No se pudo crear la lista.")
+    }
+
+    private func makeViewModel(_ repository: any LibraryRepository) -> LibraryViewModel {
+        LibraryViewModel(
+            repository: repository,
+            billing: FakeBilling(),
+            catalog: SampleCatalogRepository(),
+            tracks: SampleTrackListRepository()
+        )
+    }
+
     @Test func reproducirRespetaElOrdenYLeeTodasLasPaginas() async {
         let viewModel = await viewModel(QueueLibrary(liked: [[a, b], [c]]), section: .likes)
 
