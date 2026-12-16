@@ -2,6 +2,7 @@
 import Store
 #endif
 import AppIntents
+import Domain
 import Persistence
 import SwiftUI
 
