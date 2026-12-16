@@ -7,11 +7,24 @@ import StoreKit
 /// La lista fija sirve solo para esta comprobación y su prueba. El servicio de StoreKit (VIBR2-1124)
 /// debe tomar los `storeProductId` de la API.
 public enum StoreProductCheck {
-    static let expectedProductIDs: [String] = [
-        "vibra.plan.monthly",
-        "vibra.plan.annual",
-        "vibra.album.the_new_abnormal"
-    ] + (1...9).map { "vibra.track.the_new_abnormal.0\($0)" }
+    static let expectedProductIDs: [String] = {
+        var ids = ["vibra.plan.monthly", "vibra.plan.annual", "vibra.album.the_new_abnormal"]
+        ids += (1...9).map { "vibra.track.the_new_abnormal.0\($0)" }
+
+        let albums = [
+            (slug: "a_whiter_shade_of_pale", trackCount: 1),
+            (slug: "magical_mystery_tour", trackCount: 11),
+            (slug: "is_this_it", trackCount: 11),
+            (slug: "dancing_undercover", trackCount: 10)
+        ]
+        for album in albums {
+            ids.append("vibra.album.\(album.slug)")
+            ids += (1...album.trackCount).map { number in
+                "vibra.track.\(album.slug).1_\(number < 10 ? "0" : "")\(number)"
+            }
+        }
+        return ids
+    }()
 
     private static let logger = Logger(subsystem: "vibra.Vibra", category: "StoreKit")
 

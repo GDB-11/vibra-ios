@@ -63,7 +63,7 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 
 ## Productos de StoreKit
 
-`Vibra.storekit` ya está asociado a la acción Run del esquema `Vibra`. Los identificadores y precios copian las semillas de `vibra-db` (`0001_the_new_abnormal.sql` y `0002_plans.sql`); si cambian allí, cámbialos aquí. La tienda es Perú (PEN).
+`Vibra.storekit` ya está asociado a la acción Run del esquema `Vibra`. Los identificadores y precios copian las semillas de `vibra-db` (`0001`, `0002`, `0004`, `0005`, `0006` y `0009`); si cambian allí, cámbialos aquí. **Cada álbum nuevo que se siembre necesita también sus productos aquí** (el álbum y cada pista) y en `StoreProductCheck`; si no, al comprarlo sale "Este producto no está disponible en la tienda ahora mismo". La tienda es Perú (PEN).
 
 | Producto | Tipo | Precio |
 |---|---|---|
@@ -71,8 +71,16 @@ El backend decide el acceso. Sin suscripción ni compra, tocar una pista abre la
 | `vibra.plan.annual` | Suscripción anual, mismo grupo y nivel | S/ 149.90 |
 | `vibra.album.the_new_abnormal` | No consumible | S/ 24.90 |
 | `vibra.track.the_new_abnormal.01` a `.09` | No consumibles | S/ 3.40 |
+| `vibra.album.a_whiter_shade_of_pale` | No consumible | S/ 24.90 |
+| `vibra.track.a_whiter_shade_of_pale.1_01` | No consumible | S/ 3.40 |
+| `vibra.album.magical_mystery_tour` | No consumible | S/ 24.90 |
+| `vibra.track.magical_mystery_tour.1_01` a `.1_11` | No consumibles | S/ 3.40 |
+| `vibra.album.is_this_it` | No consumible | S/ 24.90 |
+| `vibra.track.is_this_it.1_01` a `.1_11` | No consumibles | S/ 3.40 |
+| `vibra.album.dancing_undercover` | No consumible | S/ 24.90 |
+| `vibra.track.dancing_undercover.1_01` a `.1_10` | No consumibles | S/ 3.40 |
 
-**Comprobar la carga:** en las compilaciones Debug, la app pide los productos al arrancar. Ejecútala desde Xcode (⌘R) y filtra la consola por la categoría `StoreKit`: debe aparecer `Productos cargados: 12/12`. El archivo se aplica al lanzar la app desde Xcode; no se espera que cargue productos una `.app` instalada por otro medio, como en Run.cloud.
+**Comprobar la carga:** en las compilaciones Debug, la app pide los productos al arrancar. Ejecútala desde Xcode (⌘R) y filtra la consola por la categoría `StoreKit`: debe aparecer `Productos cargados: 49/49`. El archivo se aplica al lanzar la app desde Xcode; no se espera que cargue productos una `.app` instalada por otro medio, como en Run.cloud.
 
 **Renovación acelerada para la demostración:** ya está guardada en `Vibra.storekit`. Para revisarla o volver a activarla, selecciona el archivo en Xcode y, en **Configuration Settings > Purchase Options > Subscription Renewal Rate**, elige **Any Renewal Every 30 Seconds**.
 

@@ -34,7 +34,7 @@ struct StoreKitFileTests {
         let file = try configuration()
         let ids = (file.products + file.subscriptionGroups.flatMap(\.subscriptions)).map(\.productID)
 
-        #expect(ids.count == 12)
+        #expect(ids.count == 49)
         #expect(ids.sorted() == StoreProductCheck.expectedProductIDs.sorted())
     }
 
