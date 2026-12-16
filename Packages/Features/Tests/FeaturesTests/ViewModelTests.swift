@@ -166,6 +166,89 @@ struct ViewModelTests {
         #expect(viewModel.nowPlaying?.durationSeconds == 30)
     }
 
+    private func makeSeekablePlayer(
+        canSeek: Bool = true,
+        isPreview: Bool = false
+    ) throws -> (SamplePlaybackController, PlayerViewModel) {
+        let track = try #require(SampleData.tracks.first)
+        let playback = SamplePlaybackController(
+            nowPlaying: SamplePlaybackController.sample(track, isPreview: isPreview),
+            canSeek: canSeek
+        )
+        return (playback, PlayerViewModel(playback: playback, likes: LikesStore(repository: SampleLibraryRepository())))
+    }
+
+    @Test func alArrastrarSeMuestraElDedoSinMoverElAudio() throws {
+        let (playback, viewModel) = try makeSeekablePlayer(isPreview: true)
+
+        viewModel.scrub(toFraction: 0.5)
+
+        #expect(viewModel.displayedNowPlaying?.elapsedSeconds == 15)
+        #expect(playback.nowPlaying?.elapsedSeconds == 8)
+    }
+
+    @Test func alSoltarSeSalta() throws {
+        let (playback, viewModel) = try makeSeekablePlayer(isPreview: true)
+
+        viewModel.scrub(toFraction: 0.5)
+        viewModel.endScrub()
+
+        #expect(playback.nowPlaying?.elapsedSeconds == 15)
+        #expect(viewModel.displayedNowPlaying == playback.nowPlaying)
+    }
+
+    @Test func unArrastreCanceladoNoSalta() throws {
+        let (playback, viewModel) = try makeSeekablePlayer(isPreview: true)
+
+        viewModel.scrub(toFraction: 0.5)
+        viewModel.cancelScrub()
+        viewModel.endScrub()
+
+        #expect(playback.nowPlaying?.elapsedSeconds == 8)
+    }
+
+    @Test(arguments: [(-1.0, 0), (2.0, 30)])
+    func elArrastreNoSaleDeLaVistaPrevia(fraction: Double, expected: Int) throws {
+        let (playback, viewModel) = try makeSeekablePlayer(isPreview: true)
+
+        viewModel.scrub(toFraction: fraction)
+        viewModel.endScrub()
+
+        #expect(playback.nowPlaying?.elapsedSeconds == expected)
+    }
+
+    @Test func mientrasCargaNoSePuedeSaltar() throws {
+        let (playback, viewModel) = try makeSeekablePlayer(canSeek: false, isPreview: true)
+
+        viewModel.scrub(toFraction: 0.5)
+        viewModel.endScrub()
+        viewModel.seekForward()
+
+        #expect(!viewModel.canSeek)
+        #expect(playback.nowPlaying?.elapsedSeconds == 8)
+    }
+
+    @Test func siCambiaLaPistaDuranteElArrastreNoSeSalta() throws {
+        let (playback, viewModel) = try makeSeekablePlayer()
+        let other = try #require(SampleData.tracks.first { $0.id != playback.nowPlaying?.track.id })
+
+        viewModel.scrub(toFraction: 0.9)
+        playback.play(other, isPreview: true)
+        viewModel.endScrub()
+
+        #expect(playback.nowPlaying?.elapsedSeconds == 8)
+    }
+
+    @Test func voiceOverAjustaDeDiezEnDiezSegundos() throws {
+        let (playback, viewModel) = try makeSeekablePlayer(isPreview: true)
+
+        viewModel.seekForward()
+        #expect(playback.nowPlaying?.elapsedSeconds == 18)
+        viewModel.seekBackward()
+        viewModel.seekBackward()
+        #expect(playback.nowPlaying?.elapsedSeconds == 0)
+    }
+
     @Test func muroDePagoCalculaElAhorroAnual() async {
         let viewModel = PaywallViewModel(billing: SampleBillingRepository())
 

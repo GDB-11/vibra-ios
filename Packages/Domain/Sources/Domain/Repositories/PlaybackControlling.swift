@@ -6,11 +6,15 @@ public protocol PlaybackControlling: AnyObject {
     var nowPlaying: NowPlaying? { get }
     /// Último bloqueo o fallo sin atender.
     var issue: PlaybackIssue? { get }
+    /// La pista tiene audio listo y admite saltos de posición. Es `false` mientras carga.
+    var canSeek: Bool { get }
 
     func play(_ track: Track, isPreview: Bool)
     func togglePlayPause()
     func skipToNext()
     func skipToPrevious()
+    /// Lleva la pista abierta a `seconds`, acotado a su duración. No cambia si suena o está en pausa.
+    func seek(to seconds: Double)
     func stop()
     /// Da por atendido `issue`.
     func clearIssue()

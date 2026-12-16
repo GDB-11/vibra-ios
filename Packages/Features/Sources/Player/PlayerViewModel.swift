@@ -7,6 +7,9 @@ import Observation
 public final class PlayerViewModel {
     private let playback: any PlaybackControlling
     private let likes: LikesStore
+    /// Posición bajo el dedo mientras se arrastra la barra, ligada a la pista en la que empezó.
+    private var scrub: (trackID: String, seconds: Int)?
+    private static let adjustmentStepSeconds = 10
 
     public init(playback: any PlaybackControlling, likes: LikesStore) {
         self.playback = playback
@@ -15,6 +18,45 @@ public final class PlayerViewModel {
 
     public var nowPlaying: NowPlaying? { playback.nowPlaying }
     public var issue: PlaybackIssue? { playback.issue }
+    public var canSeek: Bool { playback.canSeek }
+
+    /// Lo que pintan la barra y los tiempos: durante un arrastre manda el dedo, no el audio.
+    public var displayedNowPlaying: NowPlaying? {
+        guard let current = nowPlaying, let scrub, scrub.trackID == current.track.id else { return nowPlaying }
+        return NowPlaying(
+            track: current.track,
+            elapsedSeconds: min(scrub.seconds, current.durationSeconds),
+            durationSeconds: current.durationSeconds,
+            isPlaying: current.isPlaying,
+            isPreview: current.isPreview
+        )
+    }
+
+    public func scrub(toFraction fraction: Double) {
+        guard canSeek, fraction.isFinite, let current = nowPlaying else { return }
+        let clamped = min(max(fraction, 0), 1)
+        scrub = (current.track.id, Int((clamped * Double(current.durationSeconds)).rounded()))
+    }
+
+    /// Salta a la posición en la que se soltó, salvo que la pista haya cambiado durante el arrastre.
+    public func endScrub() {
+        guard let finished = scrub else { return }
+        scrub = nil
+        guard canSeek, finished.trackID == nowPlaying?.track.id else { return }
+        playback.seek(to: Double(finished.seconds))
+    }
+
+    public func cancelScrub() {
+        scrub = nil
+    }
+
+    public func seekForward() { seek(by: Self.adjustmentStepSeconds) }
+    public func seekBackward() { seek(by: -Self.adjustmentStepSeconds) }
+
+    private func seek(by seconds: Int) {
+        guard canSeek, let current = nowPlaying else { return }
+        playback.seek(to: Double(current.elapsedSeconds + seconds))
+    }
 
     public func dismissIssue() { playback.clearIssue() }
 

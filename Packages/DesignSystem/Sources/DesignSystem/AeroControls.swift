@@ -112,3 +112,103 @@ public struct ProgressTrack: View {
         .accessibilityValue(progress.formatted(.percent.precision(.fractionLength(0))))
     }
 }
+
+/// Barra de avance que se puede arrastrar o tocar.
+///
+/// No guarda la posición: informa del punto bajo el dedo (de 0 a 1) y pinta el `progress` que recibe.
+public struct AeroScrubber: View {
+    private let progress: Double
+    private let accessibilityValue: String
+    private let onScrub: (Double) -> Void
+    private let onCommit: () -> Void
+    private let onCancel: () -> Void
+    private let onIncrement: () -> Void
+    private let onDecrement: () -> Void
+
+    @Environment(\.isEnabled) private var isEnabled
+    @GestureState private var isDragging = false
+
+    private let trackHeight: CGFloat = 6
+    private let thumbSize: CGFloat = 18
+    /// Área táctil mínima recomendada por Apple.
+    private let touchHeight: CGFloat = 44
+
+    public init(
+        progress: Double,
+        accessibilityValue: String,
+        onScrub: @escaping (Double) -> Void,
+        onCommit: @escaping () -> Void,
+        onCancel: @escaping () -> Void,
+        onIncrement: @escaping () -> Void,
+        onDecrement: @escaping () -> Void
+    ) {
+        self.progress = progress
+        self.accessibilityValue = accessibilityValue
+        self.onScrub = onScrub
+        self.onCommit = onCommit
+        self.onCancel = onCancel
+        self.onIncrement = onIncrement
+        self.onDecrement = onDecrement
+    }
+
+    public var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let filled = width * min(max(progress, 0), 1)
+
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(.white.opacity(0.22))
+                    .frame(height: trackHeight)
+                Capsule()
+                    .fill(LinearGradient(colors: [Theme.ice, Theme.sky], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: filled, height: trackHeight)
+                if isEnabled {
+                    Circle()
+                        .fill(LinearGradient(colors: [.white, Theme.ice, Theme.sky], startPoint: .top, endPoint: .bottom))
+                        .overlay { Circle().strokeBorder(.white.opacity(0.8), lineWidth: 1) }
+                        .shadow(color: Theme.shadow.opacity(0.5), radius: 4, y: 2)
+                        .frame(width: thumbSize, height: thumbSize)
+                        .scaleEffect(isDragging ? 1.25 : 1)
+                        .animation(.snappy(duration: 0.15), value: isDragging)
+                        .offset(x: min(max(filled - thumbSize / 2, 0), max(width - thumbSize, 0)))
+                }
+            }
+            .frame(width: width, height: touchHeight)
+            .contentShape(Rectangle())
+            // Sin distancia mínima, un toque también es un salto.
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 0)
+                    .updating($isDragging) { _, state, _ in state = true }
+                    .onChanged { value in
+                        guard width > 0 else { return }
+                        onScrub(value.location.x / width)
+                    }
+                    .onEnded { value in
+                        guard width > 0 else { return }
+                        onScrub(value.location.x / width)
+                        onCommit()
+                    },
+                isEnabled: isEnabled
+            )
+        }
+        .frame(height: touchHeight)
+        .opacity(isEnabled ? 1 : 0.5)
+        // Si el sistema cancela el gesto no llega `onEnded`; tras un final normal no hace nada.
+        .onChange(of: isDragging) { _, dragging in
+            if !dragging { onCancel() }
+        }
+        .onDisappear(perform: onCancel)
+        .accessibilityElement()
+        .accessibilityLabel(String(localized: "Avance de la canción"))
+        .accessibilityValue(accessibilityValue)
+        .accessibilityAdjustableAction { direction in
+            guard isEnabled else { return }
+            switch direction {
+            case .increment: onIncrement()
+            case .decrement: onDecrement()
+            @unknown default: break
+            }
+        }
+    }
+}

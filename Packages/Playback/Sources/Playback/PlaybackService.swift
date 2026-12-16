@@ -12,9 +12,12 @@ public final class PlaybackService: PlaybackControlling {
     private static let previewDurationSeconds = 30
     /// Un salto mayor entre dos avances no es audio escuchado.
     private static let maxElapsedStep = 2.0
+    /// Avances lejos del destino que se descartan tras un salto, por si son anteriores a él.
+    private static let maxStaleElapsedEvents = 4
 
     public private(set) var nowPlaying: NowPlaying?
     public private(set) var issue: PlaybackIssue?
+    public private(set) var canSeek = false
 
     @ObservationIgnored private let streaming: any StreamingRepository
     @ObservationIgnored private let engine: any AudioEngine
@@ -31,6 +34,10 @@ public final class PlaybackService: PlaybackControlling {
     @ObservationIgnored private var isLoaded = false
     @ObservationIgnored private var hasFailed = false
     @ObservationIgnored private var resumesAfterInterruption = false
+    /// El último salto llegó al final. `AVPlayer` no avisa del final estando en pausa.
+    @ObservationIgnored private var isAtEnd = false
+    /// Salto que el motor todavía no ha confirmado con un avance cercano.
+    @ObservationIgnored private var pendingSeek: (target: Double, remainingEvents: Int)?
     /// Segundos de audio escuchados y todavía sin registrar.
     @ObservationIgnored private var listenedSeconds = 0.0
     @ObservationIgnored private var lastPosition: Double?
@@ -81,6 +88,7 @@ public final class PlaybackService: PlaybackControlling {
         recordListening()
         loadTask?.cancel()
         engine.reset()
+        resetSeekState()
         isLoaded = false
         hasFailed = false
         resumesAfterInterruption = false
@@ -149,6 +157,7 @@ public final class PlaybackService: PlaybackControlling {
         isLoaded = false
         hasFailed = false
         resumesAfterInterruption = false
+        resetSeekState()
         engine.reset()
         nowPlaying = nil
         publisher.clear()
@@ -243,7 +252,9 @@ public final class PlaybackService: PlaybackControlling {
         resumesAfterInterruption = false
         issue = nil
 
-        if current.isFinished {
+        if current.isFinished || isAtEnd {
+            isAtEnd = false
+            pendingSeek = nil
             engine.seek(to: 0)
             update(elapsedSeconds: 0, isFinished: false)
         }
@@ -254,13 +265,32 @@ public final class PlaybackService: PlaybackControlling {
         publish()
     }
 
-    private func seek(to seconds: Double) {
+    public func seek(to seconds: Double) {
         guard isLoaded, let current = nowPlaying, seconds.isFinite else { return }
         let target = min(max(seconds, 0), Double(current.durationSeconds))
         engine.seek(to: target)
+        isAtEnd = target >= Double(current.durationSeconds)
+        pendingSeek = (target, Self.maxStaleElapsedEvents)
         lastPosition = nil
         update(elapsedSeconds: Int(target), isFinished: false)
         publish()
+    }
+
+    private func resetSeekState() {
+        canSeek = false
+        isAtEnd = false
+        pendingSeek = nil
+    }
+
+    /// Tras un salto, el motor puede informar todavía de la posición anterior.
+    private func isStale(_ seconds: Double) -> Bool {
+        guard let pending = pendingSeek else { return false }
+        if abs(seconds - pending.target) <= Self.maxElapsedStep || pending.remainingEvents == 0 {
+            pendingSeek = nil
+            return false
+        }
+        pendingSeek = (pending.target, pending.remainingEvents - 1)
+        return true
     }
 
     // MARK: - Eventos
@@ -271,16 +301,21 @@ public final class PlaybackService: PlaybackControlling {
         switch event {
         case .elapsed(let seconds):
             guard seconds.isFinite else { return }
+            // El motor solo informa de la posición cuando el elemento está listo.
+            if !canSeek { canSeek = true }
+            guard !isStale(seconds) else { return }
             countListening(at: seconds)
             update(elapsedSeconds: min(max(Int(seconds), 0), current.durationSeconds))
         case .duration(let seconds):
             guard seconds.isFinite, seconds > 0 else { return }
-            let duration = Int(seconds.rounded())
+            let rounded = Int(seconds.rounded())
+            let duration = current.isPreview ? min(rounded, Self.previewDurationSeconds) : rounded
             guard duration != current.durationSeconds else { return }
             update(durationSeconds: duration)
             publish()
         case .finished:
             wantsToPlay = false
+            pendingSeek = nil
             engine.pause()
             update(elapsedSeconds: current.durationSeconds, isPlaying: false, isFinished: true)
             publish()
@@ -290,6 +325,7 @@ public final class PlaybackService: PlaybackControlling {
             isLoaded = false
             hasFailed = true
             resumesAfterInterruption = false
+            resetSeekState()
             engine.reset()
             update(isPlaying: false)
             publish()

@@ -69,7 +69,7 @@ public struct PlayerView: View {
     }
 
     private func content(_ nowPlaying: NowPlaying) -> some View {
-        VStack(spacing: 26) {
+        VStack(spacing: 22) {
             CoverArtView(
                 url: nowPlaying.track.coverURL,
                 hue: nowPlaying.track.artworkHue,
@@ -94,20 +94,38 @@ public struct PlayerView: View {
             }
             .multilineTextAlignment(.center)
 
-            VStack(spacing: 6) {
-                ProgressTrack(progress: nowPlaying.progress)
-                HStack {
-                    Text(nowPlaying.elapsedSeconds.formattedAsTrackTime)
-                    Spacer()
-                    Text(verbatim: "-\(nowPlaying.remainingSeconds.formattedAsTrackTime)")
-                }
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(Theme.tertiaryText)
-            }
+            progressSection(viewModel.displayedNowPlaying ?? nowPlaying)
 
             controls(isPlaying: nowPlaying.isPlaying)
         }
         .padding(.vertical, 20)
+    }
+
+    private func progressSection(_ displayed: NowPlaying) -> some View {
+        VStack(spacing: 0) {
+            AeroScrubber(
+                progress: displayed.progress,
+                accessibilityValue: String(
+                    localized: "\(displayed.elapsedSeconds.formattedAsTrackTime) de \(displayed.durationSeconds.formattedAsTrackTime)"
+                ),
+                onScrub: { viewModel.scrub(toFraction: $0) },
+                onCommit: { viewModel.endScrub() },
+                onCancel: { viewModel.cancelScrub() },
+                onIncrement: { viewModel.seekForward() },
+                onDecrement: { viewModel.seekBackward() }
+            )
+            .disabled(!viewModel.canSeek)
+            // Un arrastre a medias no debe pasar a la pista siguiente.
+            .id(displayed.track.id)
+            HStack {
+                Text(displayed.elapsedSeconds.formattedAsTrackTime)
+                Spacer()
+                Text(verbatim: "-\(displayed.remainingSeconds.formattedAsTrackTime)")
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(Theme.tertiaryText)
+            .accessibilityHidden(true)
+        }
     }
 
     private func controls(isPlaying: Bool) -> some View {

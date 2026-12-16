@@ -6,8 +6,10 @@ import Observation
 public final class SamplePlaybackController: PlaybackControlling {
     public private(set) var nowPlaying: NowPlaying?
     public private(set) var issue: PlaybackIssue?
+    public var canSeek: Bool
 
-    public init(nowPlaying: NowPlaying? = nil, issue: PlaybackIssue? = nil) {
+    public init(nowPlaying: NowPlaying? = nil, issue: PlaybackIssue? = nil, canSeek: Bool = true) {
+        self.canSeek = canSeek
         self.nowPlaying = nowPlaying
         self.issue = issue
     }
@@ -21,6 +23,17 @@ public final class SamplePlaybackController: PlaybackControlling {
     public func skipToNext() {}
     public func skipToPrevious() {}
     public func waitUntilLoaded() async {}
+
+    public func seek(to seconds: Double) {
+        guard canSeek, let current = nowPlaying, seconds.isFinite else { return }
+        nowPlaying = NowPlaying(
+            track: current.track,
+            elapsedSeconds: Int(min(max(seconds, 0), Double(current.durationSeconds))),
+            durationSeconds: current.durationSeconds,
+            isPlaying: current.isPlaying,
+            isPreview: current.isPreview
+        )
+    }
 
     public func stop() {
         issue = nil

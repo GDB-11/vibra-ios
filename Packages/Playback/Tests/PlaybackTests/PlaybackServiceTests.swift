@@ -424,6 +424,130 @@ struct PlaybackServiceTests {
         #expect(engine.seeks == [Double(duration)])
     }
 
+    // MARK: - Saltos desde la app
+
+    @Test func saltarReproduciendoSigueSonandoYSePublica() async throws {
+        let service = try await makePlayingService()
+
+        service.seek(to: 45)
+
+        #expect(engine.seeks == [45])
+        #expect(engine.isPlaying)
+        #expect(service.nowPlaying?.elapsedSeconds == 45)
+        #expect(publisher.published.last?.elapsedSeconds == 45)
+        #expect(publisher.published.last?.isPlaying == true)
+    }
+
+    @Test func saltarEnPausaNoIniciaLaReproduccion() async throws {
+        let service = try await makePlayingService()
+        service.togglePlayPause()
+
+        service.seek(to: 45)
+
+        #expect(!engine.isPlaying)
+        #expect(service.nowPlaying?.isPlaying == false)
+        #expect(publisher.published.last?.elapsedSeconds == 45)
+        #expect(publisher.published.last?.isPlaying == false)
+    }
+
+    @Test func laVistaPreviaNoPasaDeSus30Segundos() async throws {
+        let service = makeService(FakeStreaming(access: .locked(previewURL: previewURL)))
+        service.play(try #require(SampleData.tracks.first), isPreview: true)
+        await service.loadTask?.value
+
+        engine.onEvent?(.duration(seconds: 32))
+        service.seek(to: 200)
+
+        #expect(service.nowPlaying?.durationSeconds == 30)
+        #expect(engine.seeks == [30])
+    }
+
+    @Test func sePuedeSaltarEnUnaPistaDescargada() async throws {
+        let file = URL(fileURLWithPath: "/descargada.flac")
+        let service = makeService(FakeStreaming(access: nil, error: .offline), local: .available(file))
+        service.play(try #require(SampleData.tracks.first), isPreview: false)
+        await service.loadTask?.value
+
+        service.seek(to: 45)
+
+        #expect(engine.seeks == [45])
+        #expect(service.nowPlaying?.elapsedSeconds == 45)
+    }
+
+    @Test func unaPosicionNegativaVaAlPrincipio() async throws {
+        let service = try await makePlayingService()
+
+        service.seek(to: -10)
+
+        #expect(engine.seeks == [0])
+    }
+
+    @Test(arguments: [Double.nan, .infinity, -.infinity])
+    func unaPosicionNoFinitaSeIgnora(seconds: Double) async throws {
+        let service = try await makePlayingService()
+
+        service.seek(to: seconds)
+
+        #expect(engine.seeks.isEmpty)
+    }
+
+    @Test func soloSePuedeSaltarConElAudioListo() async throws {
+        let service = try await makePlayingService()
+        #expect(!service.canSeek)
+
+        engine.onEvent?(.elapsed(seconds: 0))
+        #expect(service.canSeek)
+
+        service.play(try #require(SampleData.tracks.last), isPreview: false)
+        #expect(!service.canSeek)
+        await service.loadTask?.value
+    }
+
+    @Test func trasUnFalloNoSePuedeSaltar() async throws {
+        let service = try await makePlayingService()
+        engine.onEvent?(.elapsed(seconds: 0))
+
+        engine.onEvent?(.failed)
+
+        #expect(!service.canSeek)
+    }
+
+    @Test func unAvanceAnteriorAlSaltoNoMueveLaBarra() async throws {
+        let service = try await makePlayingService()
+        engine.onEvent?(.elapsed(seconds: 10))
+
+        service.seek(to: 120)
+        engine.onEvent?(.elapsed(seconds: 10.5))
+        #expect(service.nowPlaying?.elapsedSeconds == 120)
+
+        engine.onEvent?(.elapsed(seconds: 120.5))
+        engine.onEvent?(.elapsed(seconds: 121.2))
+        #expect(service.nowPlaying?.elapsedSeconds == 121)
+    }
+
+    @Test func siElSaltoNoSeConfirmaLaBarraVuelveASeguirAlAudio() async throws {
+        let service = try await makePlayingService()
+
+        service.seek(to: 120)
+        for _ in 0..<5 {
+            engine.onEvent?(.elapsed(seconds: 12))
+        }
+
+        #expect(service.nowPlaying?.elapsedSeconds == 12)
+    }
+
+    @Test func reproducirTrasSaltarAlFinalEnPausaVuelveAEmpezar() async throws {
+        let service = try await makePlayingService()
+        let duration = try #require(service.nowPlaying?.durationSeconds)
+        service.togglePlayPause()
+
+        service.seek(to: Double(duration))
+        service.togglePlayPause()
+
+        #expect(engine.seeks == [Double(duration), 0])
+        #expect(service.nowPlaying?.elapsedSeconds == 0)
+    }
+
     @Test func laPantallaDeBloqueoRecibeLosDatosDeLaPista() throws {
         let track = try #require(SampleData.tracks.first)
         let nowPlaying = NowPlaying(
