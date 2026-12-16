@@ -229,6 +229,9 @@ public actor PurchaseService {
             return
         }
 
+        await gateway.prepareTransactions(accountID: accountID)
+        guard session == generation else { return }
+
         for transaction in await collect(includingEntitlements: false) {
             guard session == generation else { return }
             let result = await registrar.process(transaction, accountID: accountID)
@@ -271,6 +274,11 @@ public actor PurchaseService {
         case .sessionExpired:
             return
         }
+    }
+
+    /// Deja de reintentar transacciones guardadas en memoria. Quien llama las quita antes del gateway.
+    func discardPending(where shouldDiscard: @Sendable (StoreTransaction) -> Bool) {
+        inbox = inbox.filter { !shouldDiscard($0.value) }
     }
 
     /// Transacciones por tratar, de la más antigua a la más reciente.

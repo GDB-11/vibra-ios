@@ -34,6 +34,23 @@ COPYFILE_DISABLE=1 tar -czf ~/Desktop/Vibra.tar.gz \
 
 El paquete contiene `Vibra.app` en la raíz, para `x86_64` y `arm64`. Cópialo a `~/Downloads/` en Linux. Vuelve a compilar después de cada cambio en el código.
 
+### Con compras simuladas (`DEMO_STORE`)
+
+Run.cloud no carga `Vibra.storekit`. Para comprar y suscribirse ahí, compila con el flag `DEMO_STORE`. Solo existe en Debug: con Release la compilación falla a propósito.
+
+```bash
+rm -rf build/runcloud
+xcodebuild -scheme Vibra -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath build/runcloud \
+  -skipPackagePluginValidation ONLY_ACTIVE_ARCH=NO \
+  'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) DEBUG DEMO_STORE' build
+COPYFILE_DISABLE=1 tar -czf ~/Desktop/Vibra.tar.gz \
+  -C build/runcloud/Build/Products/Debug-iphonesimulator Vibra.app
+```
+
+Sin el flag, la app usa StoreKit real. El código simulado está en `Vibra/Demo/` (`#if DEMO_STORE`) y en `Packages/Store/Sources/Store/Demo/` (`#if DEBUG`), así que Release no lo incluye.
+
 ## 3. Crear la sesión
 
 ```bash
@@ -94,7 +111,27 @@ Para oír pistas completas la cuenta necesita un derecho (ver el README de `vibr
 3. Con el derecho: una pista completa, de principio a fin.
 4. Ir a la pantalla de inicio y bloquear: audio en segundo plano y controles.
 
-Buscar y Biblioteca usan datos de ejemplo. Las compras con StoreKit no se pueden probar aquí: Run.cloud no carga `Vibra.storekit`.
+Las compras con StoreKit real no se pueden probar aquí: Run.cloud no carga `Vibra.storekit`.
+
+### Compras simuladas
+
+Con una compilación `DEMO_STORE` y una cuenta de prueba sin derechos. El periodo mensual dura 2 minutos y el anual 4; se renueva 15 s antes de acabar mientras la app está abierta. Usa un `--hard-timeout` de unos 15 minutos.
+
+Antes de empezar, comprueba la conexión con el backend:
+
+- la app inicia sesión (alcanza el backend);
+- `Billing:DemoMode` está en `true` (si no, `POST /v1/storekit/transactions` responde `403 demo-mode-disabled`);
+- la primera compra responde `200` (el backend acepta los identificadores `demo-…` y las fechas).
+
+Después, contrasta cada paso con `GET /v1/me/entitlements`:
+
+1. Iniciar una compra y cancelarla en el diálogo: no se registra nada.
+2. Comprar una pista y un álbum: se pueden escuchar completos.
+3. Contratar el plan mensual y esperar una renovación: `currentPeriodEnd` avanza 2 minutos.
+4. Cuenta > Cancelar suscripción > confirmar: `cancelAtPeriodEnd` es `true`.
+5. Esperar al fin del periodo: se retira el acceso.
+6. Volver a contratar.
+7. Cerrar y abrir la app, y cerrar e iniciar sesión: se ve el mismo estado.
 
 Al terminar, desactiva el modo demo en el servidor (decisión 010).
 

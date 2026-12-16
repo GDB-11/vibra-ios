@@ -25,6 +25,13 @@ protocol StoreKitGateway: Sendable {
     func renewalSnapshots() async -> [RenewalSnapshot]
     /// Sincroniza con la tienda. Puede pedir autenticación: solo a petición del usuario.
     func sync() async throws
+    /// Se llama antes de cada pasada con sesión iniciada. StoreKit no lo necesita; la tienda
+    /// simulada crea aquí sus renovaciones.
+    func prepareTransactions(accountID: String) async
+}
+
+extension StoreKitGateway {
+    func prepareTransactions(accountID: String) async {}
 }
 
 struct LiveStoreKitGateway: StoreKitGateway {

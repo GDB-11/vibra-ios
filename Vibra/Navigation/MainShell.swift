@@ -163,7 +163,7 @@ struct MainShell: View {
                     router.signOut()
                 }
             )
-            .manageSubscriptionsSheet(isPresented: $managesSubscription)
+            .manageSubscription(isPresented: $managesSubscription, environment: environment)
             .onChange(of: managesSubscription) { _, isPresented in
                 // Al cerrar la hoja se revisa la renovación: si se desactivó, se comunica al backend.
                 guard !isPresented else { return }
@@ -349,5 +349,24 @@ struct MainShell: View {
                 onClose: { router.cover = nil }
             )
         }
+    }
+}
+
+private extension View {
+    /// La hoja de Apple o, con `DEMO_STORE`, la de la tienda simulada.
+    func manageSubscription(isPresented: Binding<Bool>, environment: AppEnvironment) -> some View {
+        #if DEMO_STORE
+        sheet(isPresented: isPresented) {
+            DemoManageSubscriptionView(
+                viewModel: DemoManageSubscriptionViewModel(
+                    billing: environment.billing,
+                    entitlements: environment.entitlements
+                ),
+                onClose: { isPresented.wrappedValue = false }
+            )
+        }
+        #else
+        manageSubscriptionsSheet(isPresented: isPresented)
+        #endif
     }
 }

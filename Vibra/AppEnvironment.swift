@@ -5,6 +5,10 @@ import Persistence
 import Playback
 import Store
 
+#if DEMO_STORE && !DEBUG
+#error("DEMO_STORE solo se puede usar en compilaciones Debug")
+#endif
+
 /// Composición de dependencias de la app.
 ///
 /// Para integrar el resto del backend, sustituye aquí cada `Sample*` por su implementación de Networking.
@@ -33,13 +37,24 @@ struct AppEnvironment {
         // Una sola conexión, para que todos compartan la renovación de la sesión.
         let connection = APIConnection(baseURL: apiBaseURL())
         let transactions = RemoteStoreTransactionRepository(connection: connection)
-        let purchases = PurchaseService(repository: transactions)
+        let billingCatalog = RemoteBillingCatalogRepository(connection: connection)
         let entitlements = EntitlementsStore(repository: transactions)
+        #if DEMO_STORE
+        let demoStore = DemoStore.make(
+            transactions: transactions,
+            catalog: billingCatalog,
+            confirm: { await DemoPurchaseDialog.confirm($0) }
+        )
+        let purchases = demoStore.purchases
+        let billing = demoStore.billing
+        #else
+        let purchases = PurchaseService(repository: transactions)
         let billing = StoreBillingRepository(
             purchases: purchases,
             transactions: transactions,
-            catalog: RemoteBillingCatalogRepository(connection: connection)
+            catalog: billingCatalog
         )
+        #endif
         Task {
             // Escucha `Transaction.updates` desde el arranque (VIBR2-1126).
             await purchases.start()
