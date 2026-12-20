@@ -57,7 +57,9 @@ public struct ArtistView: View {
                 Text(artist.name)
                     .font(.title.bold())
                     .foregroundStyle(.white)
-                Text(String(localized: "\(albumCount) álbumes"))
+                Text(albumCount == 1
+                    ? String(localized: "1 álbum")
+                    : String(localized: "\(albumCount) álbumes"))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondaryText)
             }
