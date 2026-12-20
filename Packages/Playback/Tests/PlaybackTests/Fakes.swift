@@ -45,8 +45,17 @@ final class FakeRemoteCommands: RemoteCommandHandling {
     var onCommand: (@MainActor (RemoteCommand) -> Void)?
     private(set) var isEnabled = false
 
-    func enable() { isEnabled = true }
-    func disable() { isEnabled = false }
+    private(set) var isSkippingEnabled = false
+
+    func enable(skipping: Bool) {
+        isEnabled = true
+        isSkippingEnabled = skipping
+    }
+
+    func disable() {
+        isEnabled = false
+        isSkippingEnabled = false
+    }
 }
 
 /// Responde al instante con el acceso configurado, o falla si no hay ninguno.

@@ -8,6 +8,8 @@ public protocol PlaybackControlling: AnyObject {
     var issue: PlaybackIssue? { get }
     /// La pista tiene audio listo y admite saltos de posición. Es `false` mientras carga.
     var canSeek: Bool { get }
+    /// Hay más de una pista en la cola, así que tiene sentido ofrecer «anterior» y «siguiente».
+    var hasQueue: Bool { get }
 
     /// Reproduce una canción suelta. Reemplaza la cola que hubiera.
     func play(_ track: Track, isPreview: Bool)

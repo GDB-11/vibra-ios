@@ -129,6 +129,28 @@ struct PlaybackQueueTests {
 
     // MARK: - Siguiente y anterior
 
+    @Test func conColaSeOfrecenAnteriorYSiguiente() async {
+        let service = await playingQueue()
+
+        #expect(service.hasQueue)
+        #expect(remoteCommands.isSkippingEnabled)
+    }
+
+    @Test(arguments: [false, true]) func sinColaNoSeOfrecenAnteriorNiSiguiente(comoColaDeUna: Bool) async {
+        let service = await playingQueue()
+
+        if comoColaDeUna {
+            service.play(queue: [tracks[0]])
+        } else {
+            service.play(tracks[0], isPreview: false)
+        }
+        await service.waitUntilLoaded()
+
+        #expect(!service.hasQueue)
+        #expect(remoteCommands.isEnabled)
+        #expect(!remoteCommands.isSkippingEnabled)
+    }
+
     @Test func siguientePasaALaSiguiente() async {
         let service = await playingQueue()
 

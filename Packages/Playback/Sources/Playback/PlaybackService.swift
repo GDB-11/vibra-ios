@@ -27,6 +27,7 @@ public final class PlaybackService: PlaybackControlling {
     public private(set) var nowPlaying: NowPlaying?
     public private(set) var issue: PlaybackIssue?
     public private(set) var canSeek = false
+    public private(set) var hasQueue = false
 
     @ObservationIgnored private let streaming: any StreamingRepository
     @ObservationIgnored private let engine: any AudioEngine
@@ -122,6 +123,7 @@ public final class PlaybackService: PlaybackControlling {
         queue = tracks
         queueIndex = 0
         self.isQueue = isQueue
+        hasQueue = tracks.count > 1
         skipDirection = .forward
         lastSkippedFailure = nil
         resumesAfterInterruption = false
@@ -279,7 +281,7 @@ public final class PlaybackService: PlaybackControlling {
 
         engine.load(url)
         isLoaded = true
-        remoteCommands.enable()
+        remoteCommands.enable(skipping: hasQueue)
         if wantsToPlay {
             engine.play()
         }

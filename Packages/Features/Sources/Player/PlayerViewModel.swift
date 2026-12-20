@@ -19,6 +19,7 @@ public final class PlayerViewModel {
     public var nowPlaying: NowPlaying? { playback.nowPlaying }
     public var issue: PlaybackIssue? { playback.issue }
     public var canSeek: Bool { playback.canSeek }
+    public var hasQueue: Bool { playback.hasQueue }
 
     /// Lo que pintan la barra y los tiempos: durante un arrastre manda el dedo, no el audio.
     public var displayedNowPlaying: NowPlaying? {

@@ -7,8 +7,10 @@ public final class SamplePlaybackController: PlaybackControlling {
     public private(set) var nowPlaying: NowPlaying?
     public private(set) var issue: PlaybackIssue?
     public var canSeek: Bool
+    public private(set) var hasQueue: Bool
 
-    public init(nowPlaying: NowPlaying? = nil, issue: PlaybackIssue? = nil, canSeek: Bool = true) {
+    public init(nowPlaying: NowPlaying? = nil, issue: PlaybackIssue? = nil, canSeek: Bool = true, hasQueue: Bool = false) {
+        self.hasQueue = hasQueue
         self.canSeek = canSeek
         self.nowPlaying = nowPlaying
         self.issue = issue
@@ -16,12 +18,14 @@ public final class SamplePlaybackController: PlaybackControlling {
 
     public func play(_ track: Track, isPreview: Bool) {
         issue = nil
+        hasQueue = false
         nowPlaying = Self.sample(track, isPreview: isPreview)
     }
 
     public func play(queue tracks: [Track]) {
         guard let first = tracks.first else { return }
         play(first, isPreview: false)
+        hasQueue = tracks.count > 1
     }
 
     public func togglePlayPause() {}
@@ -43,6 +47,7 @@ public final class SamplePlaybackController: PlaybackControlling {
     public func stop() {
         issue = nil
         nowPlaying = nil
+        hasQueue = false
     }
 
     public func clearIssue() {

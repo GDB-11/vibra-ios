@@ -14,7 +14,8 @@ enum RemoteCommand: Equatable, Sendable {
 protocol RemoteCommandHandling: AnyObject {
     var onCommand: (@MainActor (RemoteCommand) -> Void)? { get set }
 
-    func enable()
+    /// `skipping` activa además «anterior» y «siguiente».
+    func enable(skipping: Bool)
     func disable()
 }
 
@@ -24,9 +25,9 @@ final class SystemRemoteCommandController: RemoteCommandHandling {
 
     private var isRegistered = false
 
-    func enable() {
+    func enable(skipping: Bool) {
         register()
-        setEnabled(true)
+        setEnabled(true, skipping: skipping)
 
         // Con los saltos de unos segundos activos, el sistema los muestra en lugar de anterior y siguiente.
         let center = MPRemoteCommandCenter.shared()
@@ -36,17 +37,17 @@ final class SystemRemoteCommandController: RemoteCommandHandling {
 
     func disable() {
         guard isRegistered else { return }
-        setEnabled(false)
+        setEnabled(false, skipping: false)
     }
 
-    private func setEnabled(_ isEnabled: Bool) {
+    private func setEnabled(_ isEnabled: Bool, skipping: Bool) {
         let center = MPRemoteCommandCenter.shared()
         center.playCommand.isEnabled = isEnabled
         center.pauseCommand.isEnabled = isEnabled
         center.togglePlayPauseCommand.isEnabled = isEnabled
         center.changePlaybackPositionCommand.isEnabled = isEnabled
-        center.nextTrackCommand.isEnabled = isEnabled
-        center.previousTrackCommand.isEnabled = isEnabled
+        center.nextTrackCommand.isEnabled = skipping
+        center.previousTrackCommand.isEnabled = skipping
     }
 
     private func register() {

@@ -136,22 +136,26 @@ public struct PlayerView: View {
 
     private func controls(isPlaying: Bool) -> some View {
         HStack(spacing: 28) {
-            AeroCircleButton(
-                systemImage: "backward.fill",
-                accessibilityLabel: String(localized: "Canción anterior"),
-                action: { viewModel.skipToPrevious() }
-            )
+            if viewModel.hasQueue {
+                AeroCircleButton(
+                    systemImage: "backward.fill",
+                    accessibilityLabel: String(localized: "Canción anterior"),
+                    action: { viewModel.skipToPrevious() }
+                )
+            }
             AeroOrbButton(
                 systemImage: isPlaying ? "pause.fill" : "play.fill",
                 size: 70,
                 accessibilityLabel: isPlaying ? String(localized: "Pausar") : String(localized: "Reproducir"),
                 action: { viewModel.togglePlayPause() }
             )
-            AeroCircleButton(
-                systemImage: "forward.fill",
-                accessibilityLabel: String(localized: "Canción siguiente"),
-                action: { viewModel.skipToNext() }
-            )
+            if viewModel.hasQueue {
+                AeroCircleButton(
+                    systemImage: "forward.fill",
+                    accessibilityLabel: String(localized: "Canción siguiente"),
+                    action: { viewModel.skipToNext() }
+                )
+            }
         }
     }
 }
@@ -161,6 +165,20 @@ public struct PlayerView: View {
         viewModel: PlayerViewModel(
             playback: SamplePlaybackController(
                 nowPlaying: SampleData.tracks.first.map { SamplePlaybackController.sample($0) }
+            ),
+            likes: LikesStore(repository: SampleLibraryRepository())
+        ),
+        onMinimize: {}
+    )
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Con cola") {
+    PlayerView(
+        viewModel: PlayerViewModel(
+            playback: SamplePlaybackController(
+                nowPlaying: SampleData.tracks.first.map { SamplePlaybackController.sample($0) },
+                hasQueue: true
             ),
             likes: LikesStore(repository: SampleLibraryRepository())
         ),
