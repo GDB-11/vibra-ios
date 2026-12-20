@@ -15,7 +15,9 @@ public enum StoreProductCheck {
             (slug: "a_whiter_shade_of_pale", trackCount: 1),
             (slug: "magical_mystery_tour", trackCount: 11),
             (slug: "is_this_it", trackCount: 11),
-            (slug: "dancing_undercover", trackCount: 10)
+            (slug: "dancing_undercover", trackCount: 10),
+            (slug: "room_on_fire", trackCount: 11),
+            (slug: "tranquility_base_hotel_casino", trackCount: 11)
         ]
         for album in albums {
             ids.append("vibra.album.\(album.slug)")
